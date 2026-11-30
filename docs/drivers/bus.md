@@ -14,6 +14,7 @@ spi_mem.md
 hyperbus.md
 uart.md
 can.md
+ethernet.md
 ethphy.md
 mdio.md
 mipi_dbi.md
