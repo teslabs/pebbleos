@@ -31,3 +31,15 @@ same across boots.
 | Role | `ethernet` |
 | API | {apidoc}`API reference <drivers_ethernet>` |
 
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| DesignWare Ethernet QoS | `st,stm32-dwmac` | `CONFIG_ETH_DWMAC` |
+
+The DesignWare Ethernet QoS driver keeps its descriptors in memory the data
+cache does not hold, and a buffer of a whole frame per descriptor,
+`CONFIG_ETH_DWMAC_RX_BUFS` to receive and `CONFIG_ETH_DWMAC_TX_BUFS` to send.
+It inserts the checksums of the frames sent with `PBL_ETH_TX_CSUM`. On the
+STM32 it keeps the system out of Stop while started, as the MAC clocks stop
+there.

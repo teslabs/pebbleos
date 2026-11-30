@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(ethernet.c)
+pbl_library_sources_ifdef(CONFIG_ETH_DWMAC dwmac.c)
