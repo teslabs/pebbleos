@@ -2,7 +2,7 @@ name: Build PRF
 
 on:
   push:
-    branches: [main]
+    branches: [main, aging-full-run-dbg]
   pull_request:
     branches: [main]
 
