@@ -2,7 +2,7 @@ name: Build Firmware
 
 on:
   push:
-    branches: [main]
+    branches: [main, v427-release-check]
   pull_request:
     branches: [main]
 
