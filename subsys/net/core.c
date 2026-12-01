@@ -21,6 +21,8 @@ PBL_LOG_MODULE_DEFINE(net, CONFIG_NET_LOG_LEVEL);
 // Frames taken per run of the receive work, so timers and callers get the lock in between
 #define RX_BUDGET 16U
 #define TICK_MS   1000U
+// The TCP timers, run only while one is armed
+#define TCP_TICK_MS 100U
 
 static PBL_WORKQ_DEFINE(s_workq);
 PBL_THREAD_STACK_DEFINE(s_stack, CONFIG_NET_THREAD_STACK_SIZE);
@@ -34,6 +36,8 @@ static struct pbl_net__if s_if;
 static bool s_started;
 static struct pbl_work s_rx_work;
 static struct pbl_delayed_work s_tick;
+static struct pbl_delayed_work s_tcp_tick;
+static bool s_tcp_ticking;
 
 // Frames that find no free buffer are read here and dropped, so the controller keeps receiving
 static uint8_t s_drain[PBL_ETH_FRAME_MAX];
@@ -134,6 +138,22 @@ static void prv_tick(struct pbl_work *work) {
   pbl_delayed_work_schedule_next(&s_tick, pbl_ms_to_ticks(TICK_MS));
 }
 
+static void prv_tcp_tick(struct pbl_work *work) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  s_tcp_ticking = pbl_net__tcp_tick(&s_if);
+  if (s_tcp_ticking) {
+    pbl_delayed_work_schedule_next(&s_tcp_tick, pbl_ms_to_ticks(TCP_TICK_MS));
+  }
+  pbl_mutex_unlock(&s_lock);
+}
+
+void pbl_net__tcp_kick(void) {
+  if (!s_tcp_ticking) {
+    s_tcp_ticking = true;
+    pbl_delayed_work_schedule(&s_workq, &s_tcp_tick, PBL_MSEC(TCP_TICK_MS));
+  }
+}
+
 static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
   pbl_work_submit(&s_workq, &s_rx_work);
 }
@@ -182,6 +202,8 @@ int pbl_net_init(void) {
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
   pbl_net__udp_reset();
+  pbl_net__tcp_reset();
+  pbl_net__sock_reset();
 
   pbl_eth_get_addr(ETHERNET, mac);
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);
@@ -190,6 +212,7 @@ int pbl_net_init(void) {
 
   pbl_work_init(&s_rx_work, prv_rx_work);
   pbl_delayed_work_init(&s_tick, prv_tick);
+  pbl_delayed_work_init(&s_tcp_tick, prv_tcp_tick);
 
   ret = pbl_thread_create(&s_thread, &attr);
   if (ret != 0) {

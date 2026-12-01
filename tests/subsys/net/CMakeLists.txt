@@ -10,7 +10,11 @@ set(net_defines
   CONFIG_NET_IPV6_NEIGHBORS=3
   CONFIG_NET_IPV6_ROUTERS=2
   CONFIG_NET_IPV6_PREFIXES=2
-  CONFIG_NET_SOCKETS=3
+  CONFIG_NET_SOCKETS=4
+  CONFIG_NET_UDP_SOCKETS=3
+  CONFIG_NET_TCP_CONNS=3
+  CONFIG_NET_TCP_TX_BYTES=2048
+  CONFIG_NET_TCP_RX_BYTES=2048
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )
@@ -28,6 +32,7 @@ set(net_stack_sources
   subsys/net/nd.c
   subsys/net/random.c
   subsys/net/socket.c
+  subsys/net/tcp.c
   subsys/net/udp.c
 )
 
@@ -61,6 +66,15 @@ pbl_clar_test(test_net_ipv6
 )
 
 pbl_clar_test(test_net_udp
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_tcp
   SOURCES
     ${net_stack_sources}
   INCLUDES
