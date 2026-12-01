@@ -1,0 +1,7 @@
+description: The network stack up, with a link-local IPv4 address and IPv6 addresses it configures, answering ping for a minute
+expect:
+  - 'net: 169.254.77.2/16'
+  - 'net: fe80:0:0:0:'
+  - 'Sample done'
+roles: [ethernet]
+integration: [stm32h747i_disco/m7/eth]
