@@ -13,6 +13,7 @@
 #include <pbl/drivers/net/ethernet.h>
 #include <pbl/drivers/net/mdio.h>
 #include <pbl/drivers/pinctrl.h>
+#include <pbl/kernel/assert.h>
 #include <pbl/kernel/barrier.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
@@ -63,7 +64,9 @@ struct pbl_mdio_dwmac {
 
 static_assert(DWMAC_BUF_SIZE % PBL_DCACHE_LINE_SIZE == 0U, "buffers share cache lines");
 static_assert(DWMAC_BUF_SIZE >= PBL_ETH_FRAME_MAX, "buffers hold a frame");
-static_assert(DWMAC_BUF_SIZE <= DWMAC_TDES2_B1L_MASK, "buffer length field too narrow");
+static_assert(DWMAC_TX_BUF_SIZE % PBL_DCACHE_LINE_SIZE == 0U, "buffers share cache lines");
+static_assert(DWMAC_TX_BUF_SIZE <= DWMAC_TDES2_B1L_MASK, "buffer length field too narrow");
+static_assert(DWMAC_RX_BUFS_ALL <= UINT8_MAX, "buffer numbers fit a byte");
 
 static const struct pbl_eth_dwmac *prv_from_eth(const struct pbl_eth *eth) {
   return PBL_CONTAINER_OF(eth, const struct pbl_eth_dwmac, eth);
@@ -231,6 +234,14 @@ static int prv_init(const struct pbl_eth *eth, const uint8_t addr[PBL_ETH_ADDR_L
   uint64_t rate_mhz;
   int ret;
 
+  for (uint32_t i = 0U; i < CONFIG_ETH_DWMAC_RX_BUFS; i++) {
+    e->rx_bufs->ring[i] = (uint8_t)i;
+  }
+  for (uint32_t i = 0U; i < CONFIG_ETH_DWMAC_RX_LOANS; i++) {
+    e->rx_bufs->spare[i] = (uint8_t)(CONFIG_ETH_DWMAC_RX_BUFS + i);
+  }
+  e->rx_bufs->num_spare = CONFIG_ETH_DWMAC_RX_LOANS;
+
   ret = pbl_device_init(&e->clk_mac.ctrl->dev);
   if (ret != 0) {
     return ret;
@@ -292,11 +303,12 @@ static int prv_init(const struct pbl_eth *eth, const uint8_t addr[PBL_ETH_ADDR_L
 
 static void prv_rx_give(const struct pbl_eth_dwmac *e, uint32_t i) {
   struct pbl_eth_dwmac_desc *d = &e->rx_desc[i];
+  uint8_t *buf = e->rx_buf[e->rx_bufs->ring[i]];
 
-  // Lines evicted while the DMA writes would overwrite the frame
-  pbl_dcache_invalidate_range(e->rx_buf[i], DWMAC_BUF_SIZE);
+  // Lines evicted while the DMA writes would overwrite the frame, those written on loan too
+  pbl_dcache_invalidate_range(buf, DWMAC_BUF_SIZE);
 
-  d->des[0] = (uint32_t)(uintptr_t)e->rx_buf[i];
+  d->des[0] = (uint32_t)(uintptr_t)buf;
   d->des[1] = 0U;
   d->des[2] = 0U;
   pbl_dma_wmb();
@@ -400,32 +412,27 @@ static void prv_tx_reclaim(const struct pbl_eth_dwmac *e) {
   }
 }
 
-static int prv_send(const struct pbl_eth *eth, const struct pbl_eth_buf *bufs, size_t num_bufs,
-                    size_t len, uint32_t flags) {
-  const struct pbl_eth_dwmac *e = prv_from_eth(eth);
+// The next transmit buffer, or NULL while the ring is full
+static uint8_t *prv_tx_next(const struct pbl_eth_dwmac *e) {
   struct pbl_eth_dwmac_state *state = e->state;
-  struct pbl_eth_dwmac_desc *d;
-  uint8_t *buf;
-  size_t off = 0U;
-  uint32_t i;
 
   prv_tx_reclaim(e);
   if (state->tx_count == CONFIG_ETH_DWMAC_TX_BUFS) {
-    return -ENOBUFS;
+    return nullptr;
   }
 
-  i = state->tx_head;
-  d = &e->tx_desc[i];
-  buf = e->tx_buf[i];
+  return e->tx_buf[state->tx_head];
+}
 
-  for (size_t n = 0U; n < num_bufs; n++) {
-    memcpy(&buf[off], bufs[n].data, bufs[n].len);
-    off += bufs[n].len;
-  }
+static void prv_tx_queue(const struct pbl_eth_dwmac *e, const uint8_t *frame, size_t len,
+                         uint32_t flags) {
+  struct pbl_eth_dwmac_state *state = e->state;
+  uint32_t i = state->tx_head;
+  struct pbl_eth_dwmac_desc *d = &e->tx_desc[i];
 
-  pbl_dcache_flush_range(buf, len);
+  pbl_dcache_flush_range(frame, len);
 
-  d->des[0] = (uint32_t)(uintptr_t)buf;
+  d->des[0] = (uint32_t)(uintptr_t)frame;
   d->des[1] = 0U;
   d->des[2] = DWMAC_TDES2_IOC | ((uint32_t)len & DWMAC_TDES2_B1L_MASK);
   pbl_dma_wmb();
@@ -438,55 +445,153 @@ static int prv_send(const struct pbl_eth *eth, const struct pbl_eth_buf *bufs, s
 
   pbl_wmb();
   prv_write(e->base, DWMAC_DMACTDTPR, (uint32_t)(uintptr_t)&e->tx_desc[state->tx_head]);
+}
+
+static int prv_send(const struct pbl_eth *eth, const struct pbl_eth_buf *bufs, size_t num_bufs,
+                    size_t len, uint32_t flags) {
+  const struct pbl_eth_dwmac *e = prv_from_eth(eth);
+  uint8_t *buf = prv_tx_next(e);
+  size_t off = 0U;
+
+  if (buf == nullptr) {
+    return -ENOBUFS;
+  }
+
+  for (size_t n = 0U; n < num_bufs; n++) {
+    memcpy(&buf[off], bufs[n].data, bufs[n].len);
+    off += bufs[n].len;
+  }
+
+  prv_tx_queue(e, buf, len, flags);
 
   return 0;
 }
 
-// Every frame fits one buffer, so one in several is an error, dropped with the rest
-static int prv_recv(const struct pbl_eth *eth, void *buf, size_t len) {
+// The class lends one at a time and sends nothing else meanwhile: the next buffer stays the same
+static int prv_send_loan(const struct pbl_eth *eth, struct pbl_eth_tx_loan *loan) {
   const struct pbl_eth_dwmac *e = prv_from_eth(eth);
-  struct pbl_eth_dwmac_state *state = e->state;
+  uint8_t *buf = prv_tx_next(e);
 
-  for (uint32_t n = 0U; n < CONFIG_ETH_DWMAC_RX_BUFS; n++) {
-    uint32_t i = state->rx_next;
-    uint32_t des3 = e->rx_desc[i].des[3];
-    uint32_t pl;
-    int ret;
-
-    if ((des3 & DWMAC_RDES3_WB_OWN) != 0U) {
-      return -EAGAIN;
-    }
-    pbl_dma_rmb();
-
-    pl = des3 & DWMAC_RDES3_WB_PL_MASK;
-
-    if ((des3 & RDES3_WB_ERRORS) != 0U ||
-        (des3 & (DWMAC_RDES3_WB_FD | DWMAC_RDES3_WB_LD)) !=
-            (DWMAC_RDES3_WB_FD | DWMAC_RDES3_WB_LD) ||
-        pl < FRAME_MIN || pl > PBL_ETH_FRAME_MAX) {
-      state->rx_dropped++;
-      ret = 0;
-    } else if (pl > len) {
-      state->rx_dropped++;
-      ret = -EMSGSIZE;
-    } else {
-      pbl_dcache_invalidate_range(e->rx_buf[i], pl);
-      memcpy(buf, e->rx_buf[i], pl);
-      ret = (int)pl;
-    }
-
-    prv_rx_give(e, i);
-    state->rx_next = (i + 1U) % CONFIG_ETH_DWMAC_RX_BUFS;
-
-    pbl_wmb();
-    prv_write(e->base, DWMAC_DMACRDTPR, (uint32_t)(uintptr_t)&e->rx_desc[i]);
-
-    if (ret != 0) {
-      return ret;
-    }
+  if (buf == nullptr) {
+    return -ENOBUFS;
   }
 
-  return -EAGAIN;
+  *loan = (struct pbl_eth_tx_loan){
+    .data = buf,
+    .size = DWMAC_TX_BUF_SIZE,
+    .id = e->state->tx_head,
+  };
+
+  return 0;
+}
+
+static int prv_send_commit(const struct pbl_eth *eth, const struct pbl_eth_tx_loan *loan,
+                           size_t off, size_t len, uint32_t flags) {
+  const struct pbl_eth_dwmac *e = prv_from_eth(eth);
+
+  if (len == 0U) {
+    return 0;
+  }
+
+  PBL_ASSERTN(loan->id == e->state->tx_head);
+  prv_tx_queue(e, &e->tx_buf[loan->id][off], len, flags);
+
+  return 0;
+}
+
+// The length of the next received frame, 0 for one to drop, or -EAGAIN. Every frame fits one
+// buffer, so one in several is an error, dropped with the rest.
+static int prv_rx_next(const struct pbl_eth_dwmac *e, uint32_t *slot) {
+  uint32_t i = e->state->rx_next;
+  uint32_t des3 = e->rx_desc[i].des[3];
+  uint32_t pl;
+
+  if ((des3 & DWMAC_RDES3_WB_OWN) != 0U) {
+    return -EAGAIN;
+  }
+  pbl_dma_rmb();
+
+  *slot = i;
+  pl = des3 & DWMAC_RDES3_WB_PL_MASK;
+
+  if ((des3 & RDES3_WB_ERRORS) != 0U ||
+      (des3 & (DWMAC_RDES3_WB_FD | DWMAC_RDES3_WB_LD)) != (DWMAC_RDES3_WB_FD | DWMAC_RDES3_WB_LD) ||
+      pl < FRAME_MIN || pl > PBL_ETH_FRAME_MAX) {
+    e->state->rx_dropped++;
+    return 0;
+  }
+
+  return (int)pl;
+}
+
+static void prv_rx_advance(const struct pbl_eth_dwmac *e, uint32_t i) {
+  prv_rx_give(e, i);
+  e->state->rx_next = (i + 1U) % CONFIG_ETH_DWMAC_RX_BUFS;
+
+  pbl_wmb();
+  prv_write(e->base, DWMAC_DMACRDTPR, (uint32_t)(uintptr_t)&e->rx_desc[i]);
+}
+
+static int prv_recv(const struct pbl_eth *eth, void *buf, size_t len) {
+  const struct pbl_eth_dwmac *e = prv_from_eth(eth);
+  uint8_t *frame;
+  uint32_t i;
+  int pl;
+
+  while ((pl = prv_rx_next(e, &i)) == 0) {
+    prv_rx_advance(e, i);
+  }
+  if (pl < 0) {
+    return pl;
+  }
+
+  frame = e->rx_buf[e->rx_bufs->ring[i]];
+  if ((size_t)pl > len) {
+    e->state->rx_dropped++;
+    pl = -EMSGSIZE;
+  } else {
+    pbl_dcache_invalidate_range(frame, (size_t)pl);
+    memcpy(buf, frame, (size_t)pl);
+  }
+
+  prv_rx_advance(e, i);
+
+  return pl;
+}
+
+static int prv_recv_loan(const struct pbl_eth *eth, struct pbl_eth_rx_loan *loan) {
+  const struct pbl_eth_dwmac *e = prv_from_eth(eth);
+  struct pbl_eth_dwmac_rx_bufs *bufs = e->rx_bufs;
+  uint32_t i, b;
+  int pl;
+
+  while ((pl = prv_rx_next(e, &i)) == 0) {
+    prv_rx_advance(e, i);
+  }
+  if (pl < 0) {
+    return pl;
+  }
+
+  if (bufs->num_spare == 0U) {
+    return -ENOBUFS;
+  }
+
+  b = bufs->ring[i];
+  bufs->ring[i] = bufs->spare[--bufs->num_spare];
+
+  pbl_dcache_invalidate_range(e->rx_buf[b], (size_t)pl);
+  *loan = (struct pbl_eth_rx_loan){.data = e->rx_buf[b], .len = (size_t)pl, .id = b};
+
+  prv_rx_advance(e, i);
+
+  return 0;
+}
+
+static void prv_recv_return(const struct pbl_eth *eth, const struct pbl_eth_rx_loan *loan) {
+  struct pbl_eth_dwmac_rx_bufs *bufs = prv_from_eth(eth)->rx_bufs;
+
+  PBL_ASSERTN(loan->id < DWMAC_RX_BUFS_ALL && bufs->num_spare < CONFIG_ETH_DWMAC_RX_LOANS);
+  bufs->spare[bufs->num_spare++] = (uint8_t)loan->id;
 }
 
 // The 64-bin hash filter: the top 6 bits of the bit-reversed CRC-32 of the address
@@ -560,13 +665,17 @@ void pbl_eth_dwmac__irq(const struct pbl_eth_dwmac *e) {
 
 // Checksum insertion needs whole frames in the transmit FIFO, which store and forward keeps
 const struct pbl_eth_ops pbl_eth_dwmac__ops = {
-  .caps = PBL_ETH_CAP_TX_CSUM,
+  .caps = PBL_ETH_CAP_TX_CSUM | PBL_ETH_CAP_RX_LOAN | PBL_ETH_CAP_TX_LOAN,
   .init = prv_init,
   .start = prv_start,
   .stop = prv_stop,
   .adjust_link = prv_adjust_link,
   .send = prv_send,
   .recv = prv_recv,
+  .recv_loan = prv_recv_loan,
+  .recv_return = prv_recv_return,
+  .send_loan = prv_send_loan,
+  .send_commit = prv_send_commit,
   .set_filter = prv_set_filter,
 };
 

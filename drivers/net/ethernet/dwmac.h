@@ -14,6 +14,10 @@
 
 // A whole frame, in whole cache lines
 #define DWMAC_BUF_SIZE 1536U
+// A frame, and room to build its headers in front of it in a lent buffer
+#define DWMAC_TX_BUF_SIZE (DWMAC_BUF_SIZE + 64U)
+// Buffers to receive in: those of the ring and the spares taking the place of the lent ones
+#define DWMAC_RX_BUFS_ALL (CONFIG_ETH_DWMAC_RX_BUFS + CONFIG_ETH_DWMAC_RX_LOANS)
 
 #define DWMAC_MII  0U
 #define DWMAC_RMII 1U
@@ -42,6 +46,13 @@ struct pbl_eth_dwmac_state {
   uint32_t rx_dropped;
   uint32_t tx_errors;
   uint32_t bus_errors;
+};
+
+// Which buffer each descriptor receives in, kept across stops for the lent ones
+struct pbl_eth_dwmac_rx_bufs {
+  uint8_t ring[CONFIG_ETH_DWMAC_RX_BUFS];
+  uint8_t spare[CONFIG_ETH_DWMAC_RX_LOANS];
+  uint8_t num_spare;
 };
 
 struct pbl_eth_dwmac {
@@ -76,9 +87,11 @@ struct pbl_eth_dwmac {
   // Receive descriptors.
   struct pbl_eth_dwmac_desc *rx_desc;
   // Transmit buffers.
-  uint8_t (*tx_buf)[DWMAC_BUF_SIZE];
+  uint8_t (*tx_buf)[DWMAC_TX_BUF_SIZE];
   // Receive buffers.
   uint8_t (*rx_buf)[DWMAC_BUF_SIZE];
+  // Receive buffer of each descriptor.
+  struct pbl_eth_dwmac_rx_bufs *rx_bufs;
 };
 
 extern const struct pbl_eth_ops pbl_eth_dwmac__ops;
@@ -93,13 +106,14 @@ void pbl_eth_dwmac__irq(const struct pbl_eth_dwmac *e);
       "snps,pbl is 1, 2, 4, 8, 16 or 32");                                                      \
   PBL_ETH_STATE_DEFINE(sym);                                                                    \
   static struct pbl_eth_dwmac_state sym##_dwmac_state;                                          \
+  static struct pbl_eth_dwmac_rx_bufs sym##_rx_bufs;                                            \
   static struct pbl_eth_dwmac_desc sym##_tx_desc[CONFIG_ETH_DWMAC_TX_BUFS] PBL_NOCACHE          \
       PBL_ALIGNED(16);                                                                          \
   static struct pbl_eth_dwmac_desc sym##_rx_desc[CONFIG_ETH_DWMAC_RX_BUFS] PBL_NOCACHE          \
       PBL_ALIGNED(16);                                                                          \
-  static uint8_t sym##_tx_buf[CONFIG_ETH_DWMAC_TX_BUFS][DWMAC_BUF_SIZE] PBL_ALIGNED(            \
+  static uint8_t sym##_tx_buf[CONFIG_ETH_DWMAC_TX_BUFS][DWMAC_TX_BUF_SIZE] PBL_ALIGNED(         \
       PBL_DCACHE_LINE_SIZE);                                                                    \
-  static uint8_t sym##_rx_buf[CONFIG_ETH_DWMAC_RX_BUFS][DWMAC_BUF_SIZE] PBL_ALIGNED(            \
+  static uint8_t sym##_rx_buf[DWMAC_RX_BUFS_ALL][DWMAC_BUF_SIZE] PBL_ALIGNED(                   \
       PBL_DCACHE_LINE_SIZE);                                                                    \
   PBL_DEVICE_INSTANCE(sym, struct pbl_eth_dwmac, struct pbl_eth, eth){                          \
     .eth = PBL_ETH_INIT(sym, _name, nullptr, &pbl_eth_dwmac__ops, _phy, nullptr),               \
@@ -116,6 +130,7 @@ void pbl_eth_dwmac__irq(const struct pbl_eth_dwmac *e);
     .rx_desc = sym##_rx_desc,                                                                   \
     .tx_buf = sym##_tx_buf,                                                                     \
     .rx_buf = sym##_rx_buf,                                                                     \
+    .rx_bufs = &sym##_rx_bufs,                                                                  \
     __VA_ARGS__,                                                                                \
   };                                                                                            \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_ETH_DWMAC_IRQ_PRIO, pbl_eth_dwmac__irq, &sym##_inst, 0)
