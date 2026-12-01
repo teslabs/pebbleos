@@ -44,9 +44,18 @@ struct pbl_net__buf *pbl_net__buf_alloc(enum pbl_net__buf_pool pool, size_t head
   s_available[pool]--;
 
   b->next = nullptr;
+  b->base = b->data;
+  b->size = sizeof(b->data);
   b->off = (uint16_t)headroom;
   b->len = 0U;
   b->flags = 0U;
+  b->loan = PBL_NET__BUF_OWN;
+
+#ifdef CONFIG_NET_ETH_TX_LOAN
+  if (pool == PBL_NET__BUF_TX) {
+    pbl_net__buf_loan_tx(b);
+  }
+#endif
 
   return b;
 }
@@ -58,6 +67,13 @@ void pbl_net__buf_free(struct pbl_net__buf *b) {
 
   PBL_ASSERTN(b->pool <= PBL_NET__BUF_TX);
 
+#if defined(CONFIG_NET_ETH_RX_LOAN) || defined(CONFIG_NET_ETH_TX_LOAN)
+  if (b->loan != PBL_NET__BUF_OWN) {
+    pbl_net__buf_loan_release(b);
+    b->loan = PBL_NET__BUF_OWN;
+  }
+#endif
+
   b->next = s_free[b->pool];
   s_free[b->pool] = b;
   s_available[b->pool]++;
@@ -65,6 +81,20 @@ void pbl_net__buf_free(struct pbl_net__buf *b) {
 
 size_t pbl_net__buf_available(enum pbl_net__buf_pool pool) {
   return s_available[pool];
+}
+
+void pbl_net__buf_own(struct pbl_net__buf *b) {
+#if defined(CONFIG_NET_ETH_RX_LOAN) || defined(CONFIG_NET_ETH_TX_LOAN)
+  if (b->loan == PBL_NET__BUF_OWN) {
+    return;
+  }
+
+  memcpy(&b->data[b->off], &b->base[b->off], b->len);
+  pbl_net__buf_loan_release(b);
+  b->loan = PBL_NET__BUF_OWN;
+  b->base = b->data;
+  b->size = sizeof(b->data);
+#endif
 }
 
 uint8_t *pbl_net__buf_push(struct pbl_net__buf *b, size_t n) {
@@ -75,18 +105,18 @@ uint8_t *pbl_net__buf_push(struct pbl_net__buf *b, size_t n) {
   b->off = (uint16_t)(b->off - n);
   b->len = (uint16_t)(b->len + n);
 
-  return &b->data[b->off];
+  return &b->base[b->off];
 }
 
 uint8_t *pbl_net__buf_put(struct pbl_net__buf *b, size_t n) {
   size_t end = (size_t)b->off + b->len;
   uint8_t *p;
 
-  if (n > sizeof(b->data) - end) {
+  if (n > b->size - end) {
     return nullptr;
   }
 
-  p = &b->data[end];
+  p = &b->base[end];
   b->len = (uint16_t)(b->len + n);
 
   return p;

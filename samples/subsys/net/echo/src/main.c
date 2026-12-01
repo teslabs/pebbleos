@@ -8,6 +8,20 @@
 #include <pbl/kernel/time.h>
 #include <pbl/net/net.h>
 #include <pbl/net/socket.h>
+#include <pbl/profiler/profiler.h>
+
+PBL_PROFILER_NODE_DECLARE(net_rx);
+PBL_PROFILER_NODE_DECLARE(net_rx_drv);
+PBL_PROFILER_NODE_DECLARE(net_tx_drv);
+PBL_PROFILER_NODE_DECLARE(net_tcp_xmit);
+
+#define PRINT_NODE(_name)                                                                          \
+  printf(                                                                                          \
+      "prof: %-10s %6lu frames %6lu cycles/frame\n", #_name,                                       \
+      (unsigned long)PBL_PROFILER_NODE_COUNT(_name),                                               \
+      (unsigned long)(PBL_PROFILER_NODE_COUNT(_name) != 0U                                         \
+                          ? PBL_PROFILER_NODE_TOTAL_CYCLES(_name) / PBL_PROFILER_NODE_COUNT(_name) \
+                          : 0U))
 
 #define UP_MS     60000U
 #define ECHO_PORT 7U
@@ -157,6 +171,20 @@ int main(void) {
   printf("net: echoed %lu datagrams, %lu bytes over TCP\n",
          (unsigned long)(s_echo[0].echoed + s_echo[1].echoed),
          (unsigned long)(s_echo[2].echoed + s_echo[3].echoed));
+#ifdef CONFIG_NET_ETH_RX_LOAN
+  printf("net: rx in place\n");
+#else
+  printf("net: rx copy\n");
+#endif
+#ifdef CONFIG_NET_ETH_TX_LOAN
+  printf("net: tx in place\n");
+#else
+  printf("net: tx copy\n");
+#endif
+  PRINT_NODE(net_rx);
+  PRINT_NODE(net_rx_drv);
+  PRINT_NODE(net_tx_drv);
+  PRINT_NODE(net_tcp_xmit);
   printf("Sample done\n");
 
   return 0;

@@ -11,6 +11,18 @@ menuconfig NET
 
 if NET
 
+config NET_ETH_RX_LOAN
+    bool "Receive in place (experiment)"
+    help
+      Take received frames in the controller's buffers, when it lends
+      them, rather than copying them out.
+
+config NET_ETH_TX_LOAN
+    bool "Send in place (experiment)"
+    help
+      Build frames in the controller's buffers, when it lends them,
+      rather than copying them in.
+
 config NET_BUF_SIZE
     int "Packet buffer size in bytes"
     default 1568

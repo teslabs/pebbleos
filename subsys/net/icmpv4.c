@@ -46,7 +46,7 @@ static void prv_echo_reply(struct pbl_net__if *nif, const struct pbl_net__buf *r
     return;
   }
 
-  memcpy(p, &req->data[req->off], req->len);
+  memcpy(p, &req->base[req->off], req->len);
   p[0] = ICMP_ECHO_REPLY;
   pbl_put_be16(0U, &p[2]);
   if (!pbl_net__tx_csum(nif, b)) {

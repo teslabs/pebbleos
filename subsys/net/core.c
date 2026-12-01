@@ -14,6 +14,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/net/net.h>
+#include <pbl/profiler/profiler.h>
 #include <pbl/util/size.h>
 
 PBL_LOG_MODULE_DEFINE(net, CONFIG_NET_LOG_LEVEL);
@@ -60,12 +61,62 @@ void pbl_net__unlock(void) {
   pbl_mutex_unlock(&s_lock);
 }
 
+PBL_PROFILER_NODE_DEFINE(net_rx);
+PBL_PROFILER_NODE_DEFINE(net_rx_drv);
+PBL_PROFILER_NODE_DEFINE(net_tx_drv);
+
+// The buffer holding the transmit loan, the controller lending one at a time
+static struct pbl_net__buf *s_tx_lent;
+static struct pbl_eth_tx_loan s_tx_loan;
+
+void pbl_net__buf_loan_tx(struct pbl_net__buf *b) {
+  if (s_tx_lent != nullptr || pbl_eth_send_loan(ETHERNET, &s_tx_loan) != 0) {
+    return;
+  }
+  if (s_tx_loan.size < PBL_NET__HEADROOM + PBL_NET__MTU) {
+    (void)pbl_eth_send_commit(ETHERNET, &s_tx_loan, 0U, 0U, 0U);
+    return;
+  }
+
+  b->base = s_tx_loan.data;
+  b->size = (uint16_t)s_tx_loan.size;
+  b->loan = PBL_NET__BUF_LOAN_TX;
+  s_tx_lent = b;
+}
+
+void pbl_net__buf_loan_release(struct pbl_net__buf *b) {
+  if (b->loan == PBL_NET__BUF_LOAN_TX) {
+    (void)pbl_eth_send_commit(ETHERNET, &s_tx_loan, 0U, 0U, 0U);
+    s_tx_lent = nullptr;
+  } else {
+    const struct pbl_eth_rx_loan loan = {.data = b->base, .len = b->size, .id = b->loan_id};
+
+    pbl_eth_recv_return(ETHERNET, &loan);
+  }
+}
+
 static int prv_eth_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
-  const struct pbl_eth_buf frame = {pbl_net__buf_data(b), b->len};
+  const uint32_t flags = (b->flags & PBL_NET__BUF_TX_CSUM) != 0U ? PBL_ETH_TX_CSUM : 0U;
   int ret;
 
-  ret = pbl_eth_send(nif->ctx, &frame, 1U,
-                     (b->flags & PBL_NET__BUF_TX_CSUM) != 0U ? PBL_ETH_TX_CSUM : 0U);
+  PBL_PROFILER_NODE_START(net_tx_drv);
+
+  if (b->loan == PBL_NET__BUF_LOAN_TX) {
+    ret = pbl_eth_send_commit(nif->ctx, &s_tx_loan, b->off, b->len, flags);
+    b->loan = PBL_NET__BUF_OWN;
+    s_tx_lent = nullptr;
+  } else {
+    const struct pbl_eth_buf frame = {pbl_net__buf_data(b), b->len};
+
+    // Nothing else goes out while a buffer is lent: the frame in it keeps, in its own
+    if (s_tx_lent != nullptr) {
+      pbl_net__buf_own(s_tx_lent);
+    }
+    ret = pbl_eth_send(nif->ctx, &frame, 1U, flags);
+  }
+
+  PBL_PROFILER_NODE_STOP(net_tx_drv);
+
   if (ret != 0) {
     nif->stats.tx_dropped++;
   }
@@ -108,7 +159,25 @@ static void prv_rx_work(struct pbl_work *work) {
       continue;
     }
 
+    PBL_PROFILER_NODE_START(net_rx);
+    PBL_PROFILER_NODE_START(net_rx_drv);
+#ifdef CONFIG_NET_ETH_RX_LOAN
+    struct pbl_eth_rx_loan loan;
+
+    ret = pbl_eth_recv_loan(eth, &loan);
+    if (ret == 0) {
+      b->base = loan.data;
+      b->size = (uint16_t)loan.len;
+      b->loan = PBL_NET__BUF_LOAN_RX;
+      b->loan_id = loan.id;
+      ret = (int)loan.len;
+    } else if (ret == -ENOBUFS) {
+      ret = pbl_eth_recv(eth, b->data, sizeof(b->data));
+    }
+#else
     ret = pbl_eth_recv(eth, b->data, sizeof(b->data));
+#endif
+    PBL_PROFILER_NODE_STOP(net_rx_drv);
     if (ret < 0) {
       pbl_net__buf_free(b);
       if (ret == -EMSGSIZE) {
@@ -119,6 +188,7 @@ static void prv_rx_work(struct pbl_work *work) {
 
     b->len = (uint16_t)ret;
     pbl_net__eth_input(&s_if, b);
+    PBL_PROFILER_NODE_STOP(net_rx);
   }
 
   pbl_mutex_unlock(&s_lock);

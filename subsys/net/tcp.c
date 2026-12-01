@@ -9,6 +9,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include <pbl/profiler/profiler.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
@@ -179,10 +180,12 @@ static uint32_t prv_cookie(const struct pbl_net_sockaddr *local,
 
 // Builds and sends one segment of @p c, or a reset without one: data from the send buffer at
 // @p off, a SYN with its options
-static int prv_xmit(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
-                    const struct pbl_net_sockaddr *dst, uint32_t seq, uint32_t ack, uint8_t flags,
-                    uint16_t wnd, uint16_t mss, bool wscale, const struct pbl_net__tcp_conn *c,
-                    size_t off, size_t len) {
+PBL_PROFILER_NODE_DEFINE(net_tcp_xmit);
+
+static int prv_xmit_one(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
+                        const struct pbl_net_sockaddr *dst, uint32_t seq, uint32_t ack,
+                        uint8_t flags, uint16_t wnd, uint16_t mss, bool wscale,
+                        const struct pbl_net__tcp_conn *c, size_t off, size_t len) {
   size_t opt_len = (flags & SYN) != 0U ? (wscale ? 8U : 4U) : 0U;
   struct pbl_net__buf *b;
   uint8_t *p;
@@ -243,6 +246,19 @@ static int prv_xmit(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
   }
 
   return pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_TCP, &src->ipv6, &dst->ipv6, 0U, nullptr);
+}
+
+static int prv_xmit(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
+                    const struct pbl_net_sockaddr *dst, uint32_t seq, uint32_t ack, uint8_t flags,
+                    uint16_t wnd, uint16_t mss, bool wscale, const struct pbl_net__tcp_conn *c,
+                    size_t off, size_t len) {
+  int ret;
+
+  PBL_PROFILER_NODE_START(net_tcp_xmit);
+  ret = prv_xmit_one(nif, src, dst, seq, ack, flags, wnd, mss, wscale, c, off, len);
+  PBL_PROFILER_NODE_STOP(net_tcp_xmit);
+
+  return ret;
 }
 
 // The window to advertise, never pulling back the right edge, and moving it on only by a whole
