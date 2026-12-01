@@ -9,3 +9,5 @@ udc: usbd
 watchdog: wdt
 rng: rng
 soc_uid: ficr_deviceid
+system_clocksource: rtc1_timer
+system_clockevent: rtc1_timer
