@@ -15,4 +15,6 @@ pbl_library_sources(
   mld.c
   nd.c
   random.c
+  socket.c
+  udp.c
 )

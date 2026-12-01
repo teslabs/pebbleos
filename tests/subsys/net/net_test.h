@@ -35,6 +35,13 @@ uint64_t pbl_net__now_ms(void) {
   return s_now_ms;
 }
 
+struct pbl_net__if *pbl_net__lock(void) {
+  return &s_nif;
+}
+
+void pbl_net__unlock(void) {
+}
+
 int rng_rand(uint32_t *rand_out) {
   *rand_out = s_rng++;
   return 0;
