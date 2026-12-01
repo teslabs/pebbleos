@@ -351,6 +351,8 @@ class header, as `SPEAKER`:
 | `crc` | `crc` | `CRC_HW_ACCEL` |
 | `crypto` | `crypto` | `CRYPTO_HW` |
 | `soc_uid` | `nvmem` | `NVMEM_SOC_UID` |
+| `system_clocksource` | `clocksource` | |
+| `system_clockevent` | `clockevent` | |
 
 A board gives each role it has a device in `boards/<board>/roles.yml`, and
 a revision changes them in `roles.<revision>.yml`, then a core in
