@@ -72,6 +72,10 @@
  * @ref PBL_ETH_TX_CSUM.
  */
 #define PBL_ETH_CAP_TX_CSUM PBL_BIT(0)
+/** The controller lends received frames: pbl_eth_recv_loan(). */
+#define PBL_ETH_CAP_RX_LOAN PBL_BIT(1)
+/** The controller lends buffers to build frames in: pbl_eth_send_loan(). */
+#define PBL_ETH_CAP_TX_LOAN PBL_BIT(2)
 
 /**
  * Insert the checksums of the frame, an IPv4 or IPv6 packet as @ref PBL_ETH_CAP_TX_CSUM says,
@@ -85,6 +89,26 @@ struct pbl_eth_buf {
   const void *data;
   /** Number of bytes. */
   size_t len;
+};
+
+/** @brief A received frame, lent by the controller. */
+struct pbl_eth_rx_loan {
+  /** Frame, from the destination address, without the FCS. */
+  uint8_t *data;
+  /** Length of the frame. */
+  size_t len;
+  /** Buffer, for the controller. */
+  uint32_t id;
+};
+
+/** @brief A buffer to build a frame in, lent by the controller. */
+struct pbl_eth_tx_loan {
+  /** Room for the frame, anywhere in it. */
+  uint8_t *data;
+  /** Bytes of room, at least @ref PBL_ETH_FRAME_MAX. */
+  size_t size;
+  /** Buffer, for the controller. */
+  uint32_t id;
 };
 
 struct pbl_eth;
@@ -125,6 +149,25 @@ struct pbl_eth_ops {
    */
   int (*recv)(const struct pbl_eth *eth, void *buf, size_t len);
   /**
+   * Lend the next good received frame, receiving on in another buffer. Returns 0, @c -EAGAIN
+   * without one, or @c -ENOBUFS without a buffer to receive on in, the frame staying queued.
+   */
+  int (*recv_loan)(const struct pbl_eth *eth, struct pbl_eth_rx_loan *loan);
+  /** Take back a received frame lent by recv_loan, even while stopped. */
+  void (*recv_return)(const struct pbl_eth *eth, const struct pbl_eth_rx_loan *loan);
+  /**
+   * Lend a buffer to build a frame in. Returns 0, @c -ENOBUFS while there is no room, or
+   * @c -EBUSY while one is lent already.
+   */
+  int (*send_loan)(const struct pbl_eth *eth, struct pbl_eth_tx_loan *loan);
+  /**
+   * Queue the frame of @p len bytes at @p off in a buffer lent by send_loan, as send does, or
+   * just take the buffer back with @p len 0. Returns 0 or a negative errno, the buffer back
+   * either way.
+   */
+  int (*send_commit)(const struct pbl_eth *eth, const struct pbl_eth_tx_loan *loan, size_t off,
+                     size_t len, uint32_t flags);
+  /**
    * Receive frames to the MAC address, broadcast and the @p num_mcast multicast addresses, or
    * more as PBL_ETH_FILTER_* @p flags say; a controller may let other multicast frames through.
    * Returns 0 or a negative errno.
@@ -143,6 +186,7 @@ struct pbl_eth_state {
   uint8_t addr[PBL_ETH_ADDR_LEN];
   bool started;
   bool link_up;
+  uint8_t tx_loan;
 };
 /** @endcond */
 
@@ -234,8 +278,8 @@ int pbl_eth_stop(const struct pbl_eth *eth);
  * @param flags PBL_ETH_TX_* flags.
  * @return 0, @c -EMSGSIZE for a frame shorter than the header or longer than
  * @ref PBL_ETH_FRAME_MAX, @c -ENOTSUP for a flag the controller has no capability for,
- * @c -ENETDOWN while stopped or without link, @c -ENOBUFS while the controller has no room, or
- * another negative errno.
+ * @c -ENETDOWN while stopped or without link, @c -ENOBUFS while the controller has no room,
+ * @c -EBUSY while a buffer from pbl_eth_send_loan() is out, or another negative errno.
  */
 int pbl_eth_send(const struct pbl_eth *eth, const struct pbl_eth_buf *bufs, size_t num_bufs,
                  uint32_t flags);
@@ -258,6 +302,58 @@ uint32_t pbl_eth_get_caps(const struct pbl_eth *eth);
  * dropped, @c -ENETDOWN while stopped, or another negative errno.
  */
 int pbl_eth_recv(const struct pbl_eth *eth, void *buf, size_t len);
+
+/**
+ * @brief Receive a frame without copying it: the controller lends its buffer.
+ *
+ * The frame stays in place until pbl_eth_recv_return(), the controller receiving on in another
+ * buffer meanwhile. Writes to it are fine, and lost on return. The controller lends a few at a
+ * time: with all of them lent, the next frames wait in its queue, then get dropped once it is
+ * full, so return them soon.
+ *
+ * @param eth Ethernet controller.
+ * @param[out] loan The frame.
+ * @return 0, @c -EAGAIN without a frame, @c -ENOBUFS with every buffer lent, @c -ENOTSUP without
+ * @ref PBL_ETH_CAP_RX_LOAN, @c -ENETDOWN while stopped, or another negative errno.
+ */
+int pbl_eth_recv_loan(const struct pbl_eth *eth, struct pbl_eth_rx_loan *loan);
+
+/**
+ * @brief Give back a frame from pbl_eth_recv_loan(), even after pbl_eth_stop().
+ *
+ * @param eth Ethernet controller.
+ * @param loan The frame.
+ */
+void pbl_eth_recv_return(const struct pbl_eth *eth, const struct pbl_eth_rx_loan *loan);
+
+/**
+ * @brief Borrow a buffer of the controller to build a frame in, then send it from there.
+ *
+ * One at a time: pbl_eth_send() and further loans wait for pbl_eth_send_commit().
+ *
+ * @param eth Ethernet controller.
+ * @param[out] loan The buffer.
+ * @return 0, @c -ENOBUFS while the controller has no room, @c -EBUSY while one is lent already,
+ * @c -ENOTSUP without @ref PBL_ETH_CAP_TX_LOAN, @c -ENETDOWN while stopped or without link, or
+ * another negative errno.
+ */
+int pbl_eth_send_loan(const struct pbl_eth *eth, struct pbl_eth_tx_loan *loan);
+
+/**
+ * @brief Send the frame built in a buffer from pbl_eth_send_loan(), giving it back.
+ *
+ * @param eth Ethernet controller.
+ * @param loan The buffer.
+ * @param off Offset of the frame in the buffer.
+ * @param len Length of the frame, or 0 to give the buffer back unsent.
+ * @param flags PBL_ETH_TX_* flags.
+ * @return 0, @c -EMSGSIZE for a frame shorter than the header, longer than
+ * @ref PBL_ETH_FRAME_MAX or past the buffer, @c -ENOTSUP for a flag the controller has no
+ * capability for, @c -ENETDOWN while stopped or without link, or another negative errno; the
+ * buffer is back in every case.
+ */
+int pbl_eth_send_commit(const struct pbl_eth *eth, const struct pbl_eth_tx_loan *loan, size_t off,
+                        size_t len, uint32_t flags);
 
 /**
  * @brief Choose the frames to receive.

@@ -92,6 +92,13 @@ static void prv_link_changed(const struct pbl_net_phy *phy, const struct pbl_net
   }
 }
 
+// A buffer from pbl_eth_send_loan(): none, lent, or lent across a stop, only to be given back
+enum {
+  TX_LOAN_NONE,
+  TX_LOAN_LENT,
+  TX_LOAN_STALE,
+};
+
 int pbl_eth_dev_init(const struct pbl_device *dev) {
   const struct pbl_eth *eth = PBL_CONTAINER_OF(dev, const struct pbl_eth, dev);
   struct pbl_eth_state *state = eth->state;
@@ -189,6 +196,9 @@ int pbl_eth_stop(const struct pbl_eth *eth) {
   }
 
   state->started = false;
+  if (state->tx_loan == TX_LOAN_LENT) {
+    state->tx_loan = TX_LOAN_STALE;
+  }
   was_up = state->link_up;
   state->link_up = false;
   ret = eth->ops->stop(eth);
@@ -231,6 +241,11 @@ int pbl_eth_send(const struct pbl_eth *eth, const struct pbl_eth_buf *bufs, size
     return -ENETDOWN;
   }
 
+  if (eth->state->tx_loan != TX_LOAN_NONE) {
+    prv_unlock(eth);
+    return -EBUSY;
+  }
+
   ret = eth->ops->send(eth, bufs, num_bufs, len, flags);
 
   prv_unlock(eth);
@@ -249,6 +264,104 @@ int pbl_eth_recv(const struct pbl_eth *eth, void *buf, size_t len) {
   }
 
   ret = eth->ops->recv(eth, buf, len);
+
+  prv_unlock(eth);
+
+  return ret;
+}
+
+int pbl_eth_recv_loan(const struct pbl_eth *eth, struct pbl_eth_rx_loan *loan) {
+  int ret;
+
+  if ((eth->ops->caps & PBL_ETH_CAP_RX_LOAN) == 0U) {
+    return -ENOTSUP;
+  }
+
+  prv_lock(eth);
+
+  if (!eth->state->started) {
+    prv_unlock(eth);
+    return -ENETDOWN;
+  }
+
+  ret = eth->ops->recv_loan(eth, loan);
+
+  prv_unlock(eth);
+
+  return ret;
+}
+
+void pbl_eth_recv_return(const struct pbl_eth *eth, const struct pbl_eth_rx_loan *loan) {
+  prv_lock(eth);
+  eth->ops->recv_return(eth, loan);
+  prv_unlock(eth);
+}
+
+int pbl_eth_send_loan(const struct pbl_eth *eth, struct pbl_eth_tx_loan *loan) {
+  struct pbl_eth_state *state = eth->state;
+  int ret;
+
+  if ((eth->ops->caps & PBL_ETH_CAP_TX_LOAN) == 0U) {
+    return -ENOTSUP;
+  }
+
+  prv_lock(eth);
+
+  if (!state->started || !state->link_up) {
+    prv_unlock(eth);
+    return -ENETDOWN;
+  }
+
+  if (state->tx_loan != TX_LOAN_NONE) {
+    prv_unlock(eth);
+    return -EBUSY;
+  }
+
+  ret = eth->ops->send_loan(eth, loan);
+  if (ret == 0) {
+    state->tx_loan = TX_LOAN_LENT;
+  }
+
+  prv_unlock(eth);
+
+  return ret;
+}
+
+int pbl_eth_send_commit(const struct pbl_eth *eth, const struct pbl_eth_tx_loan *loan, size_t off,
+                        size_t len, uint32_t flags) {
+  struct pbl_eth_state *state = eth->state;
+  int ret = 0;
+
+  if (len != 0U) {
+    if ((flags & PBL_ETH_TX_CSUM) != 0U && (eth->ops->caps & PBL_ETH_CAP_TX_CSUM) == 0U) {
+      ret = -ENOTSUP;
+    } else if (len < PBL_ETH_HDR_LEN || len > PBL_ETH_FRAME_MAX || off > loan->size ||
+               len > loan->size - off) {
+      ret = -EMSGSIZE;
+    }
+  }
+
+  prv_lock(eth);
+
+  PBL_ASSERTN(state->tx_loan != TX_LOAN_NONE);
+
+  if (state->tx_loan == TX_LOAN_STALE) {
+    state->tx_loan = TX_LOAN_NONE;
+    prv_unlock(eth);
+    return len != 0U ? -ENETDOWN : 0;
+  }
+
+  if (ret == 0 && len != 0U && !state->link_up) {
+    ret = -ENETDOWN;
+  }
+
+  // An error gives the buffer back unsent
+  if (ret == 0) {
+    ret = eth->ops->send_commit(eth, loan, off, len, flags);
+  } else {
+    (void)eth->ops->send_commit(eth, loan, 0U, 0U, 0U);
+  }
+  state->tx_loan = TX_LOAN_NONE;
 
   prv_unlock(eth);
 
