@@ -8,8 +8,8 @@
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/drivers/hrm.h>
+#include <pbl/drivers/reset_cause.h>
 #include <pbl/drivers/vibe.h>
-#include <pbl/drivers/watchdog.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/thread.h>
@@ -134,8 +134,10 @@ int main(void) {
 #endif
 
   static struct pbl_mcu_reboot_reason s_mcu_reboot_reason;
-#ifdef CONFIG_WATCHDOG
-  (void)pbl_watchdog_reset_cause(WATCHDOG, &s_mcu_reboot_reason);
+#ifdef CONFIG_RESET_CAUSE
+  if (pbl_reset_cause_get(RESET_CAUSE, &s_mcu_reboot_reason) == 0) {
+    (void)pbl_reset_cause_clear(RESET_CAUSE);
+  }
 #endif
 #ifdef CONFIG_WATCHDOG_CALLBACK
   task_wdt_watch_hw_expiry();

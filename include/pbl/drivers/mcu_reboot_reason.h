@@ -10,7 +10,7 @@
  * @ingroup drivers
  * @brief Hardware reset cause reported by the microcontroller.
  *
- * Filled by pbl_watchdog_reset_cause(). Causes the hardware cannot report are left clear.
+ * Filled by pbl_reset_cause_get(). Causes the hardware cannot report are left clear.
  * @{
  */
 
