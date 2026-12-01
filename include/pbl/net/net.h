@@ -15,8 +15,9 @@
  * The stack runs on a thread of its own, over the board's Ethernet controller. pbl_net_init()
  * starts it; the interface comes up with the link. Addresses are kept as bytes in network order.
  *
- * IPv4 is configured by the caller. IPv6 configures itself whenever the link comes up: a
- * link-local address, then one per prefix routers advertise, each checked for duplicates first.
+ * IPv4 is configured by the caller, statically or with DHCP. IPv6 configures itself whenever the
+ * link comes up: a link-local address, then one per prefix routers advertise, each checked for
+ * duplicates first.
  *
  * @code{.c}
  * const struct pbl_net_ipv4_config cfg = {
@@ -69,6 +70,25 @@ int pbl_net_init(void);
  * off the network, or @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg);
+
+/**
+ * @brief Configure IPv4 with DHCP.
+ *
+ * The address, prefix, gateway and DNS servers come from a DHCP server (RFC 2131), the address
+ * once nobody else on the link answers for it (RFC 5227), and the lease is renewed as it runs.
+ * The configuration is taken again whenever the link comes up. pbl_net_set_ipv4() and
+ * pbl_net_dhcp_stop() stop it.
+ *
+ * @return 0, or @c -ENETDOWN before pbl_net_init().
+ */
+int pbl_net_dhcp_start(void);
+
+/**
+ * @brief Stop DHCP, releasing the address it configured.
+ *
+ * @return 0, or @c -ENETDOWN before pbl_net_init().
+ */
+int pbl_net_dhcp_stop(void);
 
 /**
  * @brief Get the IPv4 configuration of the interface.

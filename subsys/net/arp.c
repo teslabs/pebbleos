@@ -89,8 +89,9 @@ static struct pbl_net__arp_entry *prv_alloc(void) {
   return oldest;
 }
 
-static int prv_send(struct pbl_net__if *nif, uint16_t op, const uint8_t tha[PBL_NET__MAC_LEN],
-                    const struct pbl_net_ipv4_addr *tpa, const uint8_t dst[PBL_NET__MAC_LEN]) {
+static int prv_send_from(struct pbl_net__if *nif, uint16_t op, const struct pbl_net_ipv4_addr *spa,
+                         const uint8_t tha[PBL_NET__MAC_LEN], const struct pbl_net_ipv4_addr *tpa,
+                         const uint8_t dst[PBL_NET__MAC_LEN]) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
   uint8_t *p;
 
@@ -106,11 +107,22 @@ static int prv_send(struct pbl_net__if *nif, uint16_t op, const uint8_t tha[PBL_
   p[5] = sizeof(tpa->b);
   pbl_put_be16(op, &p[6]);
   memcpy(&p[8], nif->mac, PBL_NET__MAC_LEN);
-  memcpy(&p[14], nif->ipv4_addr.b, sizeof(nif->ipv4_addr.b));
+  memcpy(&p[14], spa->b, sizeof(spa->b));
   memcpy(&p[18], tha, PBL_NET__MAC_LEN);
   memcpy(&p[24], tpa->b, sizeof(tpa->b));
 
   return pbl_net__eth_output(nif, b, dst, PBL_NET__ETHERTYPE_ARP);
+}
+
+static int prv_send(struct pbl_net__if *nif, uint16_t op, const uint8_t tha[PBL_NET__MAC_LEN],
+                    const struct pbl_net_ipv4_addr *tpa, const uint8_t dst[PBL_NET__MAC_LEN]) {
+  return prv_send_from(nif, op, &nif->ipv4_addr, tha, tpa, dst);
+}
+
+// Asks, from no address, whether anyone has @p addr (RFC 5227)
+int pbl_net__arp_probe(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr) {
+  return prv_send_from(nif, ARP_OP_REQUEST, &(struct pbl_net_ipv4_addr){0}, s_zero_mac, addr,
+                       s_broadcast);
 }
 
 static void prv_resolved(struct pbl_net__if *nif, struct pbl_net__arp_entry *e,
@@ -150,13 +162,21 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   bool for_us;
 
   if (!pbl_net__rd_ok(&rd) || htype != ARP_HTYPE_ETHERNET || ptype != PBL_NET__ETHERTYPE_IPV4 ||
-      hlen != PBL_NET__MAC_LEN || plen != 4U || (op != ARP_OP_REQUEST && op != ARP_OP_REPLY) ||
-      !nif->ipv4_set) {
+      hlen != PBL_NET__MAC_LEN || plen != 4U || (op != ARP_OP_REQUEST && op != ARP_OP_REPLY)) {
     goto drop;
   }
 
   memcpy(spa.b, spa_b, sizeof(spa.b));
   memcpy(tpa.b, tpa_b, sizeof(tpa.b));
+
+  // Others than us using or probing an address DHCP offered
+  if (memcmp(sha, nif->mac, PBL_NET__MAC_LEN) != 0) {
+    pbl_net__dhcp_arp(nif, &spa, &tpa, op == ARP_OP_REQUEST);
+  }
+
+  if (!nif->ipv4_set) {
+    goto drop;
+  }
 
   if (prv_ip_eq(&spa, &nif->ipv4_addr)) {
     if (memcmp(sha, nif->mac, PBL_NET__MAC_LEN) != 0) {
