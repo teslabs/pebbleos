@@ -16,11 +16,15 @@ enum pbl_net__buf_pool {
   PBL_NET__BUF_TX,
 };
 
+// The checksums of the packet are left zero, for the controller to insert
+#define PBL_NET__BUF_TX_CSUM 0x01U
+
 struct pbl_net__buf {
   struct pbl_net__buf *next;
   uint16_t off;
   uint16_t len;
   uint8_t pool;
+  uint8_t flags;
   uint8_t data[CONFIG_NET_BUF_SIZE];
 };
 
