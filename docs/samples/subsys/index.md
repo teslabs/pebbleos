@@ -17,6 +17,7 @@ i18n/catalog.md
 input/events.md
 loader/image.md
 logging/levels.md
+net/echo.md
 net/ping.md
 pp/gatt.md
 profiler/nodes.md
