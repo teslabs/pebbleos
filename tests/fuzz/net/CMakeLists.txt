@@ -22,6 +22,8 @@ add_executable(fuzz_net_rx
   ${base}/subsys/net/mld.c
   ${base}/subsys/net/nd.c
   ${base}/subsys/net/random.c
+  ${base}/subsys/net/socket.c
+  ${base}/subsys/net/udp.c
 )
 
 target_include_directories(fuzz_net_rx PRIVATE
@@ -40,6 +42,8 @@ target_compile_definitions(fuzz_net_rx PRIVATE
   CONFIG_NET_IPV6_NEIGHBORS=3
   CONFIG_NET_IPV6_ROUTERS=2
   CONFIG_NET_IPV6_PREFIXES=2
+  CONFIG_NET_SOCKETS=3
+  CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )
 
