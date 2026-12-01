@@ -46,6 +46,7 @@ struct pbl_net__buf *pbl_net__buf_alloc(enum pbl_net__buf_pool pool, size_t head
   b->next = nullptr;
   b->off = (uint16_t)headroom;
   b->len = 0U;
+  b->flags = 0U;
 
   return b;
 }
