@@ -7,3 +7,5 @@ flash: flash0
 rng: cracen
 crypto: cracen
 soc_uid: ficr_deviceid
+system_clocksource: grtc
+system_clockevent: grtc
