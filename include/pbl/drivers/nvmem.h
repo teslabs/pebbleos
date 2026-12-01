@@ -119,6 +119,17 @@ struct pbl_nvmem_cell {
 int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len);
 
 /**
+ * @brief Get the size of a cell.
+ *
+ * @param cell Cell.
+ * @return Size of the cell, in bytes.
+ */
+size_t pbl_nvmem_cell_get_size(const struct pbl_nvmem_cell *cell);
+
+/** @brief Unique ID of the SoC. */
+extern const struct pbl_nvmem_cell *const SOC_UID;
+
+/**
  * @brief Read raw bytes from a memory.
  *
  * @param nvmem Memory.
