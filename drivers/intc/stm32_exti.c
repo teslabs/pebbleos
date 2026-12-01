@@ -1,0 +1,137 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <errno.h>
+
+#include <pbl/devicetree.h>
+#include <pbl/drivers/intc/stm32_exti.h>
+#include <pbl/kernel/compiler.h>
+#include <pbl/kernel/mmio.h>
+#include <pbl/util/bits.h>
+#include <pbl/util/misc.h>
+
+#include <hardware/stm32h7_exti.h>
+
+static const struct pbl_intc_stm32_exti *prv_exti(const struct pbl_intc *intc) {
+  return PBL_CONTAINER_OF(intc, const struct pbl_intc_stm32_exti, intc);
+}
+
+static bool prv_other_core(const struct pbl_intc_stm32_exti *exti, uint32_t line) {
+  return (pbl_readl(exti->base + STM32H7_EXTI_OTHER_IMR_OFFSET(line)) & PBL_BIT(line % 32U)) != 0U;
+}
+
+static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
+  const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
+  uint32_t bit = PBL_BIT(hwirq % 32U);
+  bool direct = type == PBL_IRQ_TYPE_LEVEL_HIGH;
+  int ret;
+
+  if (exti->parents[hwirq] == PBL_INTC_STM32_EXTI_NO_PARENT) {
+    return -EINVAL;
+  }
+
+  if (type == PBL_IRQ_TYPE_LEVEL_LOW) {
+    return -ENOTSUP;
+  }
+
+  ret = pbl_hwspinlock_lock(&exti->hwlock);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (prv_other_core(exti, hwirq)) {
+    ret = -EBUSY;
+  } else if (!direct) {
+    pbl_modifyl(bit, (type & PBL_IRQ_TYPE_EDGE_RISING) != 0U ? bit : 0U,
+                exti->base + STM32H7_EXTI_RTSR_OFFSET(hwirq));
+    pbl_modifyl(bit, (type & PBL_IRQ_TYPE_EDGE_FALLING) != 0U ? bit : 0U,
+                exti->base + STM32H7_EXTI_FTSR_OFFSET(hwirq));
+    pbl_writel(bit, exti->base + STM32H7_EXTI_CORE_PR_OFFSET(hwirq));
+  }
+  pbl_hwspinlock_unlock(&exti->hwlock);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (direct) {
+    exti->state->direct[hwirq / 32U] |= bit;
+  } else {
+    exti->state->direct[hwirq / 32U] &= ~bit;
+  }
+
+  return 0;
+}
+
+// The other core may have taken the line since it was configured. An edge latched while the line
+// was masked is taken once unmasked.
+static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
+  const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
+  uint32_t bit = PBL_BIT(hwirq % 32U);
+  int ret;
+
+  ret = pbl_hwspinlock_lock(&exti->hwlock);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (prv_other_core(exti, hwirq)) {
+    ret = -EBUSY;
+  } else {
+    pbl_modifyl(0U, bit, exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(hwirq));
+  }
+  pbl_hwspinlock_unlock(&exti->hwlock);
+
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_irq_enable(exti->parents[hwirq]);
+
+  return 0;
+}
+
+// The interrupt of the NVIC stays enabled, for the other lines raising it
+static int prv_disable(const struct pbl_intc *intc, uint32_t hwirq) {
+  const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
+
+  pbl_modifyl(PBL_BIT(hwirq % 32U), 0U, exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(hwirq));
+
+  return 0;
+}
+
+const struct pbl_intc_ops pbl_intc_stm32_exti_ops = {
+  .configure = prv_configure,
+  .enable = prv_enable,
+  .disable = prv_disable,
+};
+
+void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {
+  const struct pbl_intc_stm32_exti *exti = parent->exti;
+
+  for (uint32_t word = 0U; word < PBL_INTC_STM32_EXTI_WORDS; word++) {
+    uint32_t lines = parent->lines[word];
+    uint32_t line = word * 32U;
+    uint32_t direct;
+    uint32_t pending;
+
+    if (lines == 0U) {
+      continue;
+    }
+
+    lines &= pbl_readl(exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(line));
+    direct = lines & exti->state->direct[word];
+    pending = pbl_readl(exti->base + STM32H7_EXTI_CORE_PR_OFFSET(line)) & lines & ~direct;
+    if (pending != 0U) {
+      pbl_writel(pending, exti->base + STM32H7_EXTI_CORE_PR_OFFSET(line));
+    }
+
+    pending |= direct;
+    while (pending != 0U) {
+      pbl_intc_dispatch(&exti->intc, line + (uint32_t)PBL_CTZ(pending));
+      pending &= pending - 1U;
+    }
+  }
+}
+
+#include PBL_DT_INSTANCES(st_stm32h7_exti)

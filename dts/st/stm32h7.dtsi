@@ -362,7 +362,22 @@
 			interrupt-controller;
 			#interrupt-cells = <2>;
 			reg = <0x58000000 0x400>;
-			interrupts = <1>, <2>, <3>, <6>, <7>, <8>, <9>, <10>, <23>, <40>, <41>, <62>, <76>;
+			// The interrupt each line raises, by line, <0> for the lines nothing uses yet
+			interrupts-extended =
+				// 0 to 15: the pins
+				<&nvic 6>, <&nvic 7>, <&nvic 8>, <&nvic 9>, <&nvic 10>,
+				<&nvic 23>, <&nvic 23>, <&nvic 23>, <&nvic 23>, <&nvic 23>,
+				<&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>,
+				// 16 to 21: PVD and AVD, RTC alarms, tamper and timestamp, wakeup, COMP1 and COMP2
+				<&nvic 1>, <&nvic 41>, <&nvic 2>, <&nvic 3>, <&nvic 137>, <&nvic 137>,
+				// 22 to 76
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				// 77 and 78: HSEM1 and HSEM2, the semaphores of each core
+				<&nvic 125>, <&nvic 126>;
 		};
 
 		syscfg: syscon@58000400 {
