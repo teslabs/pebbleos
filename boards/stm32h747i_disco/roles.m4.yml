@@ -3,3 +3,4 @@
 
 console_uart: uart8
 status_led: led_orange
+reset_cause: rcc

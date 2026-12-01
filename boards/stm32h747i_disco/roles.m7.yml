@@ -18,3 +18,4 @@ watchdog: iwdg
 rng: rng
 crc: crc
 soc_uid: unique_id
+reset_cause: rcc

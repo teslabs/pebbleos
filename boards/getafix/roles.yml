@@ -22,3 +22,4 @@ rng: trng
 crc: crc1
 crypto: crypto
 soc_uid: unique_id
+reset_cause: pmuc

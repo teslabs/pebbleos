@@ -18,3 +18,4 @@ charger: pmic
 watchdog: wdt
 rng: rng
 soc_uid: ficr_deviceid
+reset_cause: clock
