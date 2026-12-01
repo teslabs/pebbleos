@@ -4,3 +4,5 @@
 pbl_library()
 pbl_library_sources(ethernet.c)
 pbl_library_sources_ifdef(CONFIG_ETH_DWMAC dwmac.c)
+pbl_library_sources_ifdef(CONFIG_ETH_TAP tap/eth_tap.c)
+pbl_host_sources_ifdef(CONFIG_ETH_TAP tap/eth_tap_bottom.c)

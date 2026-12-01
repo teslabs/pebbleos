@@ -11,6 +11,7 @@ menuconfig ETHERNET
 if ETHERNET
 
 rsource "Kconfig.dwmac"
+rsource "Kconfig.tap"
 
 module = DRIVER_ETHERNET
 module-str = Ethernet
