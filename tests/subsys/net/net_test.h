@@ -42,6 +42,9 @@ struct pbl_net__if *pbl_net__lock(void) {
 void pbl_net__unlock(void) {
 }
 
+void pbl_net__tcp_kick(void) {
+}
+
 int rng_rand(uint32_t *rand_out) {
   *rand_out = s_rng++;
   return 0;
