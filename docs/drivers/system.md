@@ -9,6 +9,7 @@ remoteproc.md
 mfd.md
 syscon.md
 rng.md
+reset_cause.md
 crc/index.md
 crypto/index.md
 ```

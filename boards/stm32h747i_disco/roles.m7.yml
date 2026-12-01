@@ -20,3 +20,4 @@ crc: crc
 soc_uid: unique_id
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer
+reset_cause: rcc

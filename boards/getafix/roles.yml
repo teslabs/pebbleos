@@ -24,3 +24,4 @@ crypto: crypto
 soc_uid: unique_id
 system_clocksource: lptim1_timer
 system_clockevent: lptim1_timer
+reset_cause: pmuc
