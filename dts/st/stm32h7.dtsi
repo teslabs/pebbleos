@@ -101,7 +101,7 @@
 				status = "disabled";
 			};
 
-			timer {
+			lptimer1_timer: timer {
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
@@ -136,7 +136,7 @@
 				status = "disabled";
 			};
 
-			timer {
+			lptimer2_timer: timer {
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
