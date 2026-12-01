@@ -19,6 +19,17 @@ A controller may offload work, as its capabilities say: one with
 or ICMPv6 checksum of IP packets without extension headers, sent with
 `PBL_ETH_TX_CSUM` and those checksums left zero.
 
+A controller may also lend its buffers, so frames need no copy, as its
+capabilities say. With `PBL_ETH_CAP_RX_LOAN`, `pbl_eth_recv_loan()` hands out a
+received frame in place, checked as any other, and the controller receives on
+in a spare buffer until `pbl_eth_recv_return()` gives it back. With
+`PBL_ETH_CAP_TX_LOAN`, `pbl_eth_send_loan()` lends a buffer to build a frame in,
+anywhere in it, which `pbl_eth_send_commit()` sends from there. The DMA memory
+stays the driver's, with its cache maintenance: a frame on loan may be written,
+and a lent buffer is never one the controller is receiving in. Loans are short:
+spare receive buffers are few, and while a transmit buffer is lent nothing else
+is sent.
+
 The MAC address is the one the driver gives, or else is derived from the
 microcontroller's unique ID: a locally administered address that stays the
 same across boots.
