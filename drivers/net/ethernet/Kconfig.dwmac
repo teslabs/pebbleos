@@ -31,6 +31,14 @@ config ETH_DWMAC_RX_BUFS
       Number of receive descriptors, each with a buffer of a whole
       frame.
 
+config ETH_DWMAC_RX_LOANS
+    int "Receive buffers to lend"
+    default 2
+    range 1 16
+    help
+      Spare receive buffers, each taking the place of a received frame
+      lent out until it comes back.
+
 config ETH_DWMAC_TX_BUFS
     int "Transmit buffers"
     default 4
