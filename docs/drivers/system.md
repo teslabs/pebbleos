@@ -7,6 +7,7 @@ Other processors, chips bundling several functions, and hardware accelerators an
 
 remoteproc.md
 mfd.md
+syscon.md
 rng.md
 crc/index.md
 crypto/index.md
