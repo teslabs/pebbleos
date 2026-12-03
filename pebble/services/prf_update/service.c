@@ -19,8 +19,7 @@ static void prv_finish(void) {
                  BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_TWO);
 }
 
-// Don't allow PRF updating when we're in PRF
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
 typedef enum PrfUpdateResult {
   //! The PRF slot holds the staged firmware.
   PrfUpdateResultDone,
@@ -154,7 +153,7 @@ void check_prf_update(void) {
     return;
   }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
   if (prv_do_update() == PrfUpdateResultCopyFailed) {
     prv_copy_failed();
     return;
