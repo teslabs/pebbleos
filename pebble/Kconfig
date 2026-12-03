@@ -301,10 +301,16 @@ config ORIENTATION_MANAGER
       Settings. Independent of CONFIG_SERVICE_ORIENTATION_MANAGER,
       which controls whether the underlying service is built.
 
+config APP_INSTALL
+    bool "Installed apps"
+    help
+      Run the apps and workers installed on the device, besides the
+      built-in apps.
+
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
     default PLATFORM_MODDABLE_XS
-    depends on USERSPACE && !RECOVERY_FW
+    depends on USERSPACE && APP_INSTALL
     help
       Build Moddable XS support for running JavaScript apps.
 
@@ -337,6 +343,9 @@ config SHELL_PRF
 endchoice
 
 config SHELL_PREFS
+    def_bool SHELL_NORMAL || SHELL_SDK
+
+config SHELL_WATCHFACE
     def_bool SHELL_NORMAL || SHELL_SDK
 
 menu "Debug & instrumentation"

@@ -41,11 +41,11 @@ include(resources)
 include(native_sdk)
 include(sdk)
 
-# Third-party apps call the firmware through the SDK shims. The recovery
-# firmware runs none, and a firmware for a CPU other than a watch's only runs
-# them with Samsa interpreting them. Either way the apps are the watch's, so
-# the SDK to build them with can be packaged from both.
-if(NOT CONFIG_RECOVERY_FW AND (CONFIG_CPU_CORTEX_M OR CONFIG_SAMSA))
+# Third-party apps call the firmware through the SDK shims. A firmware for a
+# CPU other than a watch's only runs them with Samsa interpreting them. Either
+# way the apps are the watch's, so the SDK to build them with can be packaged
+# from both.
+if(CONFIG_APP_INSTALL AND (CONFIG_CPU_CORTEX_M OR CONFIG_SAMSA))
   pbl_native_sdk()
   add_dependencies(pbl_generated_headers pbl_native_sdk)
   set(PBL_FIRMWARE_SOURCES ${PBL_PEBBLE_AUTO_C})
@@ -97,9 +97,8 @@ if(CONFIG_SERVICE_LANGUAGE_PACK)
     EXCLUDE apps/prf/** apps/samples/** apps/stored/**)
 endif()
 
-# The stored apps are built for the watch, which the recovery firmware runs
-# none on.
-if(NOT CONFIG_RECOVERY_FW AND NOT CONFIG_SOC_POSIX)
+# The stored apps are built for the watch.
+if(CONFIG_APP_INSTALL AND NOT CONFIG_SOC_POSIX)
   add_subdirectory(apps/stored ${pebble_bin}/apps/stored)
 endif()
 

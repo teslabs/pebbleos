@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(excl)
-if(CONFIG_RECOVERY_FW)
+if(NOT CONFIG_APP_INSTALL)
   list(APPEND excl
     app_custom_icon.c
     app_menu_data_source.c
