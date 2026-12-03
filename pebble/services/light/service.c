@@ -158,7 +158,7 @@ static PBL_DELAYED_WORK_DEFINE(s_als_prime_release_timer, prv_als_prime_release_
 static bool s_als_primed;
 #define ALS_PRIME_HOLDOFF_MS (5000)
 
-#if defined(CONFIG_DYNAMIC_BACKLIGHT) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_DYNAMIC_BACKLIGHT) && defined(CONFIG_SHELL_PREFS)
 //! Lux level at which the dynamic backlight ramp reaches the user's max
 //! intensity, per mode. Deliberately decoupled from the dark threshold that
 //! gates backlight wakes: ramps topping out past it just stay dimmer.
@@ -233,7 +233,7 @@ static void prv_als_sample(void) {
     return;
   }
   uint32_t level = raw;
-#if defined(CONFIG_ALS_SCREEN_COMPENSATION) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_ALS_SCREEN_COMPENSATION) && defined(CONFIG_SHELL_PREFS)
   // The ALS sits under the display; correct the reading for the transmittance
   // of the pixels in front of the sensor. Done once at ingest so every consumer
   // but the wake gate sees a screen-corrected value, and the cache below
@@ -313,7 +313,7 @@ static uint8_t prv_backlight_get_intensity(void) {
     return backlight_low_power_intensity;
   }
 
-#if defined(CONFIG_DYNAMIC_BACKLIGHT) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_DYNAMIC_BACKLIGHT) && defined(CONFIG_SHELL_PREFS)
   // Dynamic backlight: linear ramp from the mode's floor intensity at 0 lux up
   // to 100% at the mode's full-brightness lux level, then clamped to user_max.
   // This keeps the slope independent of the user's brightness preference, so a
