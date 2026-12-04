@@ -3,13 +3,9 @@
 
 mainmenu "Pebble Firmware Configuration"
 
-# Defaults for options of PebbleOS that depend on the build type (release,
-# MFG), on what the architecture offers or on the devicetree, which a .conf
-# file cannot express. Anything else belongs in prj*.conf or boards/*.conf.
-
-choice FIRMWARE_AREA
-    default FIRMWARE_AREA_RECOVERY if RECOVERY_FW && !MFG
-endchoice
+# Defaults for options of PebbleOS that depend on the build type (release),
+# on what the architecture offers or on the devicetree, which a .conf file
+# cannot express. Anything else belongs in prj*.conf or boards/*.conf.
 
 # PBLBOOT runs the image in place from its slot. The recovery image has to fit
 # the partition it is stored in.
@@ -24,7 +20,7 @@ config FW_FLASH_SIZE
     default $(dt_partition_size,firmware-slot-0) if PBLBOOT
 
 config CONSOLE
-    default y if !RELEASE || MFG
+    default y if !RELEASE
 
 config CONSOLE_IMAGING
     default y
@@ -41,15 +37,6 @@ config SOCINFO
 config DEBUGGER_AWARE
     default y if !RELEASE
     depends on ARCH_HAS_DEBUGGER_DETECT
-
-# MFG writes the flash security registers from the shell.
-config FLASH_SHELL
-    default y if MFG
-    depends on FLASH && SHELL
-
-config FLASH_SHELL_TEST
-    default y if MFG
-    depends on FLASH_SHELL
 
 # Apps are built soft-float and call into the firmware.
 config FP_SOFTFP_ABI
@@ -224,20 +211,6 @@ config SCREEN_COLOR_DEPTH_BITS
     int
     default 8 if PLATFORM_COLOR
     default 1
-
-config RECOVERY_FW
-    bool "Recovery firmware (PRF)"
-    help
-      Build the recovery firmware variant. Set via prj_prf.conf when
-      configuring with --variant=prf; do not set manually.
-
-config MFG
-    bool "Manufacturing firmware"
-    depends on RECOVERY_FW
-    imply COREDUMP_BACKEND_FLASH_OVERWRITE_UNREAD
-    help
-      Enable manufacturing-only functionality in the PRF build, which
-      MFG firmwares are built on.
 
 rsource "apps/Kconfig"
 rsource "kernel/Kconfig"
