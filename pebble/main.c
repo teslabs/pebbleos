@@ -79,7 +79,7 @@ static void clear_reset_loop_detection_bits(void) {
   boot_bit_clear(BOOT_BIT_RESET_LOOP_DETECT_THREE);
 }
 
-#ifndef CONFIG_MFG
+#ifdef CONFIG_BOOT_STABILITY_BITS
 static void uptime_callback(struct pbl_work *work) {
   PBL_LOG_VERBOSE("Uptime reached 15 minutes, set stable bit.");
   boot_bit_set(BOOT_BIT_FW_STABLE);
@@ -225,7 +225,7 @@ int main(void) {
 
   PBL_ASSERTN(pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr) >= 0);
 
-#ifndef CONFIG_MFG
+#ifdef CONFIG_BOOT_STABILITY_BITS
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_uptime_timer, PBL_MSEC(15 * 60 * 1000));
 #else
   boot_bit_set(BOOT_BIT_FW_STABLE);

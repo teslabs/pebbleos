@@ -20,7 +20,7 @@
 void prepare_for_software_failure(void) {
   pbl_log_panic();
 
-#ifndef CONFIG_MFG
+#ifdef CONFIG_BOOT_STABILITY_BITS
   boot_bit_set(BOOT_BIT_SOFTWARE_FAILURE_OCCURRED);
 #endif
 }
