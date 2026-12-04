@@ -15,8 +15,7 @@ else()
 endif()
 
 file(GLOB sources CONFIGURE_DEPENDS *.c ${mfg_board}/*.c)
-# Factory mode only goes into the recovery firmware.
-if(CONFIG_RECOVERY_FW)
+if(CONFIG_MFG_MODE)
   file(GLOB mfg_mode_sources CONFIGURE_DEPENDS mfg_mode/*.c)
   list(APPEND sources ${mfg_mode_sources})
 endif()
