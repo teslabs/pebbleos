@@ -10,6 +10,7 @@ config HRM_GH3X2X
 config HRM_GH3X2X_FACTORY_TEST
     bool "GH3X2X factory tests"
     depends on GH3X2X_ALGO
+    select HRM_FACTORY_TEST
     help
       The GH3X2X CTR, light leakage and noise factory tests, sampling heart
       rate and SpO2 together.

@@ -247,7 +247,7 @@ static HRMFeature prv_subscriber_allowed_features(const HRMSubscriberState *stat
   return state->features & prefs_allowed;
 }
 
-#ifndef CONFIG_MFG
+#ifndef CONFIG_HRM_FACTORY_TEST
 // The GH3X2X lights one optical path at a time: SpO2 uses the red/IR LEDs, BPM/HRV use the green
 // LED. Returns true if this feature set maps to the red/IR (SpO2) path.
 static bool prv_features_use_ir_path(HRMFeature features) {
@@ -275,8 +275,8 @@ PBL_T_STATIC HRMFeature prv_select_active_path(HRMFeature wanted) {
 // longer-interval BPM|HRV subscriber bounce the sensor between the two sets each time the latter
 // comes due and is served.
 static bool prv_should_reconfigure(HRMFeature wanted, HRMFeature active, HRMFeature live) {
-#ifdef CONFIG_MFG
-  // MFG always samples a fixed combined work mode; never reconfigure underneath it.
+#ifdef CONFIG_HRM_FACTORY_TEST
+  // Factory tests sample a fixed combined work mode; never reconfigure underneath it.
   return false;
 #else
   if (prv_features_use_ir_path(wanted) != prv_features_use_ir_path(active)) {
@@ -571,7 +571,7 @@ static void prv_sys_work_hrm_handler(void *context) {
           continue;
         }
         break;
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
       case HRMEvent_CTR:
         if (!(state->features & HRMFeature_CTR)) {
           continue;
@@ -629,7 +629,7 @@ static void prv_populate_hrm_event(PebbleHRMEvent *event, HRMFeature feature, co
       event->spo2.valid_level = data->spo2_valid_level;
       event->spo2.invalid = data->spo2_invalid;
       break;
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
     case HRMFeature_CTR: {
       HRMCTRData *ctr_data = pbl_zalloc_check(sizeof(HRMCTRData));
       memcpy(ctr_data->ctr, data->ctr, sizeof(HRMCTRData));

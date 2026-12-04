@@ -334,7 +334,7 @@ static void *prv_buffer_slot(PebbleEvent *event) {
     case PEBBLE_REMINDER_EVENT:
       return &event->reminder.reminder_id;
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
     case PEBBLE_HRM_EVENT:
       if (event->hrm.event_type == HRMEvent_CTR) {
         return &event->hrm.ctr;

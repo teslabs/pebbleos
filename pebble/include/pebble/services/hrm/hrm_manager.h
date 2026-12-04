@@ -65,7 +65,7 @@ typedef enum {
   HRMFeatureShift_HRV = 1,
   /** Oxygen saturation (SpO2). */
   HRMFeatureShift_SpO2 = 2,
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
   /** PPG CTR test data (manufacturing). */
   HRMFeatureShift_CTR = 3,
   /** PPG leakage test data (manufacturing). */
@@ -83,7 +83,7 @@ typedef enum {
   HRMFeature_HRV = (1 << HRMFeatureShift_HRV),
   /** Oxygen saturation (SpO2). */
   HRMFeature_SpO2 = (1 << HRMFeatureShift_SpO2),
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
   /** PPG CTR test data (manufacturing). */
   HRMFeature_CTR = (1 << HRMFeatureShift_CTR),
   /** PPG leakage test data (manufacturing). */
@@ -270,7 +270,7 @@ typedef struct {
   /** Raw algorithm invalid flag (debug); a reading with it clear is usable. */
   bool spo2_invalid;
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
   /** PPG CTR test data, per channel (manufacturing). */
   double ctr[6];
   /** PPG leakage test data, per channel (manufacturing). */

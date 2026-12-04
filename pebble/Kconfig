@@ -56,14 +56,6 @@ config FP_SOFTFP_ABI
     default y
     depends on CPU_HAS_FPU
 
-config GH3X2X_ALGO
-    default n if RECOVERY_FW && !MFG
-    depends on HRM_GH3X2X
-
-config HRM_GH3X2X_FACTORY_TEST
-    default y if MFG
-    depends on HRM && GH3X2X_ALGO
-
 config KERNEL_STACK_GUARD
     default y
     depends on ARCH_HAS_STACK_GUARD && (MPU || CPU_CORTEX_M_HAS_SPLIM)

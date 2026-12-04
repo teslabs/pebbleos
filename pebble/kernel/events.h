@@ -551,7 +551,7 @@ typedef struct HRMSpO2Data { // 4 bytes
   uint8_t invalid : 1;     //!< raw algorithm invalid flag (debug)
 } HRMSpO2Data;
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
 typedef struct HRMCTRData { // 6 bytes
   double ctr[6];
 } HRMCTRData;
@@ -569,7 +569,7 @@ typedef enum HRMEventType {
   HRMEvent_BPM = 0,
   HRMEvent_HRV,
   HRMEvent_SpO2,
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
   HRMEvent_CTR,
   HRMEvent_Leakage,
 #endif
@@ -582,7 +582,7 @@ typedef struct PBL_PACKED PebbleHRMEvent { // 5 bytes
     HRMBPMData bpm;
     HRMHRVData hrv;
     HRMSpO2Data spo2;
-#ifdef CONFIG_MFG
+#ifdef CONFIG_HRM_FACTORY_TEST
     HRMCTRData *ctr;
     HRMLeakageData *leakage;
 #endif

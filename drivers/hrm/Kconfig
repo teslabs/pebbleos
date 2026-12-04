@@ -8,6 +8,9 @@ menuconfig HRM
 
 if HRM
 
+config HRM_FACTORY_TEST
+    bool
+
 rsource "Kconfig.gh3x2x"
 
 config HRM_HRV
