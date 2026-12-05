@@ -22,4 +22,15 @@ config MOTOR_OUTER_DIVIDER
       The velocity and position loops run once every this many periods
       of the current loop.
 
+config MOTOR_IDENTIFY
+    bool "Identification"
+    help
+      Measure a motor, its resistance, inductance, sensors, flux linkage,
+      inertia and friction, and tune its loops from them
+      (pbl/motor/identify.h).
+
+module = MOTOR
+module-str = Motor control
+source "subsys/logging/Kconfig.template.log_level"
+
 endif # MOTOR
