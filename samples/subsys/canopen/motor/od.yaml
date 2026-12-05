@@ -1,0 +1,131 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+device:
+  type: 0x00020192
+  name: PebbleOS CANopen motor drive sample
+  product_code: 3
+  revision: 1
+
+heartbeat:
+  producer: 100
+
+cia402:
+  modes:
+    - pp
+    - pv
+    - csp
+    - csv
+    - cst
+
+rpdos:
+  - mapping:
+      - controlword
+      - modes_of_operation
+  # Applied on SYNC, for the cyclic synchronous modes
+  - transmission: 1
+    mapping:
+      - target_position
+  - transmission: 1
+    mapping:
+      - target_velocity
+  - transmission: 1
+    mapping:
+      - target_torque
+
+tpdos:
+  - transmission: 254
+    inhibit: 10
+    mapping:
+      - statusword
+      - modes_of_operation_display
+  # Sampled on SYNC
+  - transmission: 1
+    mapping:
+      - statusword
+      - position_actual_value
+  - transmission: 1
+    mapping:
+      - velocity_actual_value
+      - torque_actual_value
+
+# The motor: what identification finds, or what is written. Positions are sensor counts,
+# velocities counts per second, torques thousandths of the current limit. A velocity limit,
+# profile acceleration or quick stop deceleration of 0 takes 60 turns/s, 50 turns/s2 or
+# 100 turns/s2 from the counts of a turn
+objects:
+  - index: 0x2000
+    name: identify
+    type: u8
+    access: rw
+  - index: 0x2001
+    name: pole_pairs
+    type: u8
+    access: rw
+  - index: 0x2002
+    name: encoder_counts
+    type: i32
+    access: rw
+    default: 4096
+  - index: 0x2003
+    name: encoder_offset
+    type: f32
+    access: rw
+  - index: 0x2004
+    name: hall_sectors
+    type: u32
+    access: rw
+    default: 0xF354120F
+  - index: 0x2005
+    name: hall_offset
+    type: f32
+    access: rw
+  - index: 0x2006
+    name: resistance
+    type: f32
+    access: rw
+  - index: 0x2007
+    name: inductance
+    type: f32
+    access: rw
+  - index: 0x2008
+    name: current_limit
+    type: f32
+    access: rw
+    default: 1.0
+  - index: 0x2009
+    name: velocity_limit
+    type: f32
+    access: rw
+  - index: 0x200A
+    name: current_kp
+    type: f32
+    access: rw
+  - index: 0x200B
+    name: current_ki
+    type: f32
+    access: rw
+  - index: 0x200C
+    name: velocity_kp
+    type: f32
+    access: rw
+  - index: 0x200D
+    name: velocity_ki
+    type: f32
+    access: rw
+  - index: 0x200E
+    name: position_kp
+    type: f32
+    access: rw
+  - index: 0x200F
+    name: flux_linkage
+    type: f32
+    access: ro
+  - index: 0x2010
+    name: inertia
+    type: f32
+    access: ro
+  - index: 0x2011
+    name: friction
+    type: f32
+    access: ro
