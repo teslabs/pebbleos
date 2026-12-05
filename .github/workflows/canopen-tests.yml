@@ -1,0 +1,69 @@
+name: CANopen tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, '*-branch']
+
+jobs:
+  changes-canopen:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      should-run: ${{ github.event_name == 'push' || steps.filter.outputs.src == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            src:
+              - '.github/workflows/canopen-tests.yml'
+              - 'boards/native/**'
+              - 'cmake/**'
+              - 'drivers/can/**'
+              - 'drivers/hall/**'
+              - 'drivers/inverter/**'
+              - 'drivers/qdec/**'
+              - 'include/pbl/canopen/**'
+              - 'include/pbl/drivers/can*'
+              - 'include/pbl/motor/**'
+              - 'kernel/**'
+              - 'lib/foc/**'
+              - 'samples/subsys/canopen/**'
+              - 'soc/native/**'
+              - 'subsys/canopen/**'
+              - 'subsys/motor/**'
+              - 'tests/canopen/**'
+              - 'tools/cmake/canopen_od.py'
+
+  canopen-tests:
+    needs: changes-canopen
+    if: needs.changes-canopen.outputs.should-run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+
+      - name: Load the vcan module
+        run: |
+          sudo apt-get install -y linux-modules-extra-$(uname -r) || true
+          sudo modprobe vcan
+
+      - name: Run the CANopen tests
+        run: tests/canopen/run.sh -v
+
+  canopen-tests-status:
+    needs: [changes-canopen, canopen-tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.canopen-tests.result == 'failure' || needs.canopen-tests.result == 'cancelled'
+        run: exit 1
