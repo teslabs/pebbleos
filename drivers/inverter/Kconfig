@@ -19,6 +19,14 @@ if INVERTER
 
 rsource "Kconfig.l6230"
 
+config INVERTER_SIM
+    bool "Simulator"
+    default y
+    depends on SOC_POSIX
+    help
+      Simulated inverter, driving a simulated brushless motor
+      (pbl/drivers/inverter/sim.h).
+
 module = DRIVER_INVERTER
 module-str = Inverter
 source "subsys/logging/Kconfig.template.log_level"
