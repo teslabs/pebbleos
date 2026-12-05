@@ -350,7 +350,7 @@ class header, as `SPEAKER`:
 | `reset_cause` | `reset_cause` | `RESET_CAUSE` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
-| `can_bus` | `can` | |
+| `can_bus` | `can` | `CAN_BUS` |
 | `inverter` | `inverter` | `INVERTER_MOTOR` |
 | `encoder` | `qdec` | `QDEC_ENCODER` |
 | `hall` | `hall` | `HALL_SENSORS` |
