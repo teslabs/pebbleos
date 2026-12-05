@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: inverter
+type: struct pbl_inverter
+include: pbl/drivers/inverter.h
+driver-include: pbl/drivers/inverter/driver.h
+roles:
+  inverter: INVERTER_MOTOR
