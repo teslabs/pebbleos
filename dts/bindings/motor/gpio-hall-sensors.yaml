@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/motor/gpio-hall-sensors.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Hall sensors of a brushless motor on GPIOs
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The three digital Hall sensors of a brushless motor, 120 electrical degrees
+  apart, read on GPIOs.
+
+properties:
+  compatible:
+    const: gpio-hall-sensors
+
+  gpios:
+    description: H1, H2 and H3.
+    minItems: 3
+    maxItems: 3
+
+required:
+  - compatible
+  - gpios
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    hall-sensors {
+        compatible = "gpio-hall-sensors";
+        gpios = <&gpioa 15 GPIO_ACTIVE_HIGH>, <&gpiob 3 GPIO_ACTIVE_HIGH>,
+                <&gpiob 10 GPIO_ACTIVE_HIGH>;
+    };

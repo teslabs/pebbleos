@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gpio-hall-sensors
+config: HALL_GPIO
+class: hall
+define: PBL_HALL_GPIO_DEFINE
+args:
+  - name: true
+  - gpio: ""
+    index: 0
+  - gpio: ""
+    index: 1
+  - gpio: ""
+    index: 2
