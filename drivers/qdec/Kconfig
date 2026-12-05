@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config QDEC_ENCODER
+    bool "Encoder"
+    select QDEC
+    help
+      The board's encoder, its encoder role, reached as ENCODER. Builds
+      fail on boards without one.
+
+menuconfig QDEC
+    bool "Quadrature decoders"
+    help
+      Quadrature decoder class (pbl/drivers/qdec.h): the counts of
+      incremental encoders.

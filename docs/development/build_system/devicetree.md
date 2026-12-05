@@ -351,6 +351,7 @@ class header, as `SPEAKER`:
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | |
+| `encoder` | `qdec` | `QDEC_ENCODER` |
 | `crc` | `crc` | `CRC_HW_ACCEL` |
 | `crypto` | `crypto` | `CRYPTO_HW` |
 | `socinfo` | `socinfo` | `SOCINFO` |
