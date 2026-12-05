@@ -17,6 +17,13 @@ config KRAEPELIN
     help
       Build the Kraepelin step and sleep tracking algorithm.
 
+config FOC
+    bool "Field-oriented control"
+    help
+      Current control of three-phase motors in the rotor frame: the
+      Clarke and Park transforms, PI controllers and space vector
+      modulation.
+
 rsource "fuel_gauge/Kconfig"
 
 config PDM
