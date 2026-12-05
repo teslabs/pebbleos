@@ -63,4 +63,9 @@
 #define REL_Y     0x01
 #define REL_WHEEL 0x08
 
+/* Absolute axes for linux,code, with the values of the Linux input event codes */
+#define ABS_X        0x00
+#define ABS_Y        0x01
+#define ABS_THROTTLE 0x06
+
 #endif /* _DT_BINDINGS_INPUT_INPUT_H */

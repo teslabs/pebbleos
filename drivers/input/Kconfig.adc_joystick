@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INPUT_ADC_JOYSTICK
+    bool "ADC joystick"
+    default y
+    depends on DT_HAS_ADC_JOYSTICK_ENABLED
+    depends on INPUT
+    select ADC
+    select KERNEL_SYS_WORKQ
+    help
+      An analog axis, as a joystick or a knob, read through an ADC
+      channel every poll interval.

@@ -73,6 +73,7 @@ enum : uint16_t {
 enum : uint16_t {
   PBL_INPUT_ABS_X = 0,
   PBL_INPUT_ABS_Y = 1,
+  PBL_INPUT_ABS_THROTTLE = 6,
 };
 
 /** @brief @ref PBL_INPUT_EV_REL codes, with the Linux input event code values. */

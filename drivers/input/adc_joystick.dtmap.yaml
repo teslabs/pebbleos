@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The first axis
+compatible: adc-joystick
+config: INPUT_ADC_JOYSTICK
+class: input
+define: PBL_INPUT_ADC_JOYSTICK_DEFINE
+args:
+  - name: true
+  - io-channel: 0
+  - prop: poll-interval
+    default: 100
+  - prop: linux,code
+    child: 0
+  - prop: abs-range
+    child: 0
+    index: 0
+  - prop: abs-range
+    child: 0
+    index: 1
+  - prop: abs-fuzz
+    child: 0
+    default: 0
