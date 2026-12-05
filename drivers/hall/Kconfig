@@ -13,3 +13,15 @@ menuconfig HALL
     help
       Hall sensor class (pbl/drivers/hall.h): the three sensors of a
       brushless motor, which tell the sector of its electrical angle.
+
+if HALL
+
+config HALL_GPIO
+    bool "GPIO Hall sensors"
+    default y
+    depends on DT_HAS_GPIO_HALL_SENSORS_ENABLED
+    select GPIO
+    help
+      Hall sensors read on three GPIOs.
+
+endif # HALL

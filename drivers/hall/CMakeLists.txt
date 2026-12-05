@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(hall.c)
+pbl_library_sources_ifdef(CONFIG_HALL_GPIO gpio.c)
