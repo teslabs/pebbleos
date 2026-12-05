@@ -25,10 +25,15 @@ up the add-ons that fit it. Its files are in `boards/addons/<addon>/`; see
   - SiFli quad SPI LCD
   - ```{thumbnail} sifli_lcm_1p85/images/sifli_lcm_1p85.webp
     ```
+* - [`x_nucleo_ihm07m1`](x_nucleo_ihm07m1/index.md)
+  - STMicroelectronics three-phase motor driver, with current sensing
+  - ST morpho
+  - —
 `````
 
 ```{toctree}
 :hidden:
 
 sifli_lcm_1p85/index.md
+x_nucleo_ihm07m1/index.md
 ```

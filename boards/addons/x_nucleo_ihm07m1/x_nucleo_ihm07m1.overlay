@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// X-NUCLEO-IHM07M1: an L6230 three-phase bridge, with a 0.33 ohm shunt per phase, amplified by
+// 1.53 around the middle of the ADC range
+
+/ {
+	ihm07m1_bridge: motor-driver {
+		compatible = "st,l6230";
+		io-channels = <&ihm07m1_sense1>, <&ihm07m1_sense2>, <&ihm07m1_sense3>;
+	};
+
+	ihm07m1_sense1: current-sense-1 {
+		compatible = "current-sense-amplifier";
+		#io-channel-cells = <0>;
+		sense-resistor-micro-ohms = <330000>;
+		sense-gain-mult = <153>;
+		sense-gain-div = <100>;
+	};
+
+	ihm07m1_sense2: current-sense-2 {
+		compatible = "current-sense-amplifier";
+		#io-channel-cells = <0>;
+		sense-resistor-micro-ohms = <330000>;
+		sense-gain-mult = <153>;
+		sense-gain-div = <100>;
+	};
+
+	ihm07m1_sense3: current-sense-3 {
+		compatible = "current-sense-amplifier";
+		#io-channel-cells = <0>;
+		sense-resistor-micro-ohms = <330000>;
+		sense-gain-mult = <153>;
+		sense-gain-div = <100>;
+	};
+};

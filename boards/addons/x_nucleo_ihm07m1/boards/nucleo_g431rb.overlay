@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include <dt-bindings/gpio/gpio.h>
+
+// IN1 to IN3 from TIM1 at 20 kHz, EN1 to EN3 on GPIOs, the phase currents on ADC1, and the
+// Hall sensors of the motor on J3
+
+/ {
+	ihm07m1_hall: hall-sensors {
+		compatible = "gpio-hall-sensors";
+		gpios = <&gpioa 15 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>,
+			<&gpiob 3 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>,
+			<&gpiob 10 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+	};
+};
+
+&pinctrl {
+	ihm07m1_tim1_default: tim1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 8, AF6)>, /* TIM1_CH1 */
+				 <STM32_PINMUX('A', 9, AF6)>, /* TIM1_CH2 */
+				 <STM32_PINMUX('A', 10, AF6)>; /* TIM1_CH3 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
+	ihm07m1_adc1_default: adc1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 1, ANALOG)>, /* ADC1_IN2 */
+				 <STM32_PINMUX('B', 1, ANALOG)>, /* ADC1_IN12 */
+				 <STM32_PINMUX('B', 0, ANALOG)>; /* ADC1_IN15 */
+		};
+	};
+};
+
+&timers1 {
+	status = "okay";
+};
+
+&pwm1 {
+	pinctrl-0 = <&ihm07m1_tim1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&adc_12 {
+	status = "okay";
+};
+
+&adc1 {
+	pinctrl-0 = <&ihm07m1_adc1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&gpiob {
+	status = "okay";
+};
+
+&ihm07m1_bridge {
+	pwms = <&pwm1 0 50000 0>, <&pwm1 1 50000 0>, <&pwm1 2 50000 0>;
+	en1-gpios = <&gpioc 10 GPIO_ACTIVE_HIGH>;
+	en2-gpios = <&gpioc 11 GPIO_ACTIVE_HIGH>;
+	en3-gpios = <&gpioc 12 GPIO_ACTIVE_HIGH>;
+};
+
+&ihm07m1_sense1 {
+	io-channels = <&adc1 2>;
+};
+
+&ihm07m1_sense2 {
+	io-channels = <&adc1 12>;
+};
+
+&ihm07m1_sense3 {
+	io-channels = <&adc1 15>;
+};
