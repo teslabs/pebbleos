@@ -67,3 +67,6 @@ inverter:
 encoder:
   symbol: SIM_ENCODER
   include: pbl/drivers/qdec/sim.h
+hall:
+  symbol: SIM_HALL
+  include: pbl/drivers/hall/sim.h
