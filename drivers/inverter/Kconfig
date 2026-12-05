@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INVERTER_MOTOR
+    bool "Motor inverter"
+    select INVERTER
+    help
+      The board's inverter, its inverter role, reached as INVERTER.
+      Builds fail on boards without one.
+
+menuconfig INVERTER
+    bool "Inverters"
+    help
+      Three-phase inverter class (pbl/drivers/inverter.h): half-bridges
+      driving the phases of a motor, with the phase currents measured
+      every switching period.
+
+if INVERTER
+
+module = DRIVER_INVERTER
+module-str = Inverter
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # INVERTER

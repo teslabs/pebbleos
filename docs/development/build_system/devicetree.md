@@ -351,6 +351,7 @@ class header, as `SPEAKER`:
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | |
+| `inverter` | `inverter` | `INVERTER_MOTOR` |
 | `encoder` | `qdec` | `QDEC_ENCODER` |
 | `hall` | `hall` | `HALL_SENSORS` |
 | `crc` | `crc` | `CRC_HW_ACCEL` |
