@@ -25,12 +25,24 @@ struct pbl_adc_ops {
   int (*init)(const struct pbl_adc *adc);
   /** Convert a channel once, in microvolts. */
   int (*read)(const struct pbl_adc *adc, uint32_t channel, int32_t *microvolt);
+#ifdef CONFIG_ADC_SEQUENCE
+  /** Start converting a sequence on each trigger. */
+  int (*sequence_start)(const struct pbl_adc *adc, const struct pbl_adc_sequence *seq);
+  /** Stop the sequence. */
+  void (*sequence_stop)(const struct pbl_adc *adc);
+  /** Microvolts per count of a raw sample. */
+  float (*get_scale)(const struct pbl_adc *adc);
+#endif
 };
 
 /** @brief Runtime state. */
 struct pbl_adc_state {
   /** Device lock. */
   struct pbl_mutex lock;
+#ifdef CONFIG_ADC_SEQUENCE
+  /** Running sequence. */
+  const struct pbl_adc_sequence *seq;
+#endif
 };
 
 /** @brief ADC. */

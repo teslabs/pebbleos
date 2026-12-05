@@ -49,4 +49,90 @@ struct pbl_adc_channel {
  */
 int pbl_adc_read(const struct pbl_adc_channel *channel, int32_t *microvolt);
 
+#if defined(CONFIG_ADC_SEQUENCE) || defined(__DOXYGEN__)
+/**
+ * @name Triggered sequences
+ *
+ * An ADC with @c CONFIG_ADC_HAS_SEQUENCE converts a sequence of channels on every edge of a
+ * hardware trigger, as a timer gives at a point of its period, and hands the raw samples to a
+ * handler, from its interrupt. A sequence runs beside the reads, which it preempts, until
+ * stopped:
+ *
+ * @code{.c}
+ * static const uint8_t s_channels[] = {2, 12, 15};
+ *
+ * static void prv_samples(const struct pbl_adc *adc, const uint16_t *samples, void *data) {
+ *   // samples[0] is channel 2, ...
+ * }
+ *
+ * const struct pbl_adc_sequence seq = {
+ *   .channels = s_channels,
+ *   .num_channels = 3,
+ *   .trigger = trigger,
+ *   .handler = prv_samples,
+ * };
+ *
+ * ret = pbl_adc_sequence_start(adc, &seq);
+ * @endcode
+ *
+ * Triggers are SoC specific numbers, which the devices giving them provide, e.g.
+ * pbl_mcpwm_get_trigger().
+ * @{
+ */
+
+/**
+ * @brief Handler of the samples of a sequence, called from the ADC interrupt.
+ *
+ * @param adc ADC.
+ * @param samples Raw samples, in the order of the channels of the sequence.
+ * @param user_data User data of the sequence.
+ */
+typedef void (*pbl_adc_sequence_handler_t)(const struct pbl_adc *adc, const uint16_t *samples,
+                                           void *user_data);
+
+/** @brief A triggered sequence. */
+struct pbl_adc_sequence {
+  /** Channels, in the order they are converted. */
+  const uint8_t *channels;
+  /** Number of channels. */
+  uint8_t num_channels;
+  /** Hardware trigger, a SoC specific number. */
+  uint32_t trigger;
+  /** Handler of the samples. */
+  pbl_adc_sequence_handler_t handler;
+  /** User data passed to @ref handler. */
+  void *user_data;
+};
+
+/**
+ * @brief Start converting a sequence on each trigger.
+ *
+ * @param adc ADC.
+ * @param seq Sequence, which the ADC keeps until stopped.
+ * @retval 0 Success.
+ * @retval -ENODEV The ADC is not ready.
+ * @retval -EBUSY A sequence runs.
+ * @retval -EINVAL Too many channels, a channel or a trigger the ADC lacks.
+ */
+int pbl_adc_sequence_start(const struct pbl_adc *adc, const struct pbl_adc_sequence *seq);
+
+/**
+ * @brief Stop the sequence of an ADC.
+ *
+ * @param adc ADC.
+ * @return 0, or @c -EALREADY if none runs.
+ */
+int pbl_adc_sequence_stop(const struct pbl_adc *adc);
+
+/**
+ * @brief Get the voltage of a raw sample.
+ *
+ * @param adc ADC.
+ * @return Microvolts per count.
+ */
+float pbl_adc_get_scale(const struct pbl_adc *adc);
+
+/** @} */
+#endif
+
 /** @} */
