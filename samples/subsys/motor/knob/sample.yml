@@ -1,0 +1,14 @@
+description: A motor identified, then started and stopped with a button and run at the speed a knob sets
+expect:
+  - 'knob: identified, \d+ pole pairs, \d+ mohm, \d+ uH'
+  - 'knob: press the button to start'
+boards:
+  - nucleo_g431rb
+roles:
+  - inverter
+  - hall
+addons:
+  nucleo_g431rb:
+    - x_nucleo_ihm16m1
+# Needs a hand on the button and the knob
+build_only: true
