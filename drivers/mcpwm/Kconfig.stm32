@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MCPWM_STM32
+    bool "STM32 advanced-control timers"
+    default y
+    depends on DT_HAS_ST_STM32_PWM_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Outputs 1 to 3 of the STM32 advanced-control timers, TIM1 and
+      TIM8, with output 4 as the trigger.

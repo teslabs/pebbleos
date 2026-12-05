@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-pwm
+config: MCPWM_STM32
+class: mcpwm
+define: PBL_MCPWM_STM32_DEFINE
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - clock: 0
+    up: true
+  # The index of the timer, which its trigger node gives
+  - prop: reg
+    up: true
+    child: timer
+    default: UINT8_MAX
+  - pinctrl: default
