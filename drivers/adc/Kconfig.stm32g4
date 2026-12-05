@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ADC_STM32G4
+    bool "STM32G4 ADC"
+    default y
+    depends on DT_HAS_ST_STM32G4_ADC_ENABLED
+    select CLK
+    select PINCTRL
+    select ADC_HAS_SEQUENCE
+    help
+      ADCs of the STM32G4, converting at 12 bits, clocked from the bus
+      in synchronous mode, with triggered sequences on their injected
+      group.
+
+config ADC_STM32G4_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on ADC_STM32G4
+    help
+      Priority of the interrupt of an ADC pair, from which the handlers
+      of triggered sequences run.
