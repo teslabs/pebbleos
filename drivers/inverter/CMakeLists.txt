@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(inverter.c)
+pbl_library_sources_ifdef(CONFIG_INVERTER_SIM sim.c)

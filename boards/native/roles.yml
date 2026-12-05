@@ -61,3 +61,6 @@ can_bus:
 ethernet:
   symbol: TAP_ETH
   include: pbl/drivers/net/ethernet/tap.h
+inverter:
+  symbol: SIM_INVERTER
+  include: pbl/drivers/inverter/sim.h
