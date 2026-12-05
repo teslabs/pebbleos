@@ -24,6 +24,15 @@
 		};
 	};
 
+	// The 3.3 V of the board, VDD, VDDA and VREF+
+	vdd: regulator-vdd {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
 	// B1, the user button, as the select button of a watch
 	buttons: gpio-keys {
 		compatible = "gpio-keys";
@@ -43,6 +52,11 @@
 
 &gpioc {
 	status = "okay";
+};
+
+&adc_12 {
+	vdda-supply = <&vdd>;
+	vref-supply = <&vdd>;
 };
 
 &clk_hse {
