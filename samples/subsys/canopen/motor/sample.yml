@@ -1,0 +1,12 @@
+description: CANopen CiA 402 drive of a brushless motor, which identifies it on request, in profile and cyclic synchronous position, velocity and torque modes, driven by a host master script
+expect:
+  - 'drive: node 6 at 500000 bit/s'
+boards:
+  - native
+roles:
+  - can_bus
+  - inverter
+  - hall
+  - encoder
+# Needs a CANopen master on a CAN interface, master.py; tests/canopen runs it on vcan
+build_only: true
