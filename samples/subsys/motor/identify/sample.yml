@@ -1,0 +1,23 @@
+description: A motor identified, its loops tuned, then run in velocity and position
+expect:
+  - 'motor: resistance \d+ mohm, inductance \d+ uH'
+  - 'motor: \d+ pole pairs, encoder -?\d+ counts'
+  - 'motor: inertia \d+ g mm2'
+  - 'motor: matches the simulated motor'
+  - 'motor: velocity 1000 mturn/s: \d+'
+  - 'motor: velocity -2000 mturn/s: -\d+'
+  - 'motor: moved 3 turns: off by \d+ counts'
+  - 'Sample done'
+boards:
+  - native
+  - nucleo_g431rb
+roles:
+  - inverter
+  - hall
+addons:
+  nucleo_g431rb:
+    - x_nucleo_ihm16m1
+# The simulated motor, with its encoder; on the add-on, a real one, its Hall sensors alone, needs
+# its 48 V supply and its free rotor
+integration:
+  - native

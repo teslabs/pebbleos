@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The A and B outputs of the motor's encoder on PB6 and PB7, TIM4 channels 1 and 2
+
+&pinctrl {
+	tim4_counter_default: tim4-counter-0 {
+		pins {
+			pinmux = <STM32_PINMUX('B', 6, AF2)>, /* TIM4_CH1 */
+				 <STM32_PINMUX('B', 7, AF2)>; /* TIM4_CH2 */
+			bias-pull-up;
+		};
+	};
+};
+
+&timers4 {
+	status = "okay";
+};
+
+&counter4 {
+	pinctrl-0 = <&tim4_counter_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
