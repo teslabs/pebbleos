@@ -353,6 +353,7 @@ class header, as `SPEAKER`:
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | `CAN_BUS` |
 | `encoder` | `qdec` | `QDEC_ENCODER` |
+| `hall` | `hall` | `HALL_SENSORS` |
 | `crc` | `crc` | `CRC_HW_ACCEL` |
 | `crypto` | `crypto` | `CRYPTO_HW` |
 | `socinfo` | `socinfo` | `SOCINFO` |

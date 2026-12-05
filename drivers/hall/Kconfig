@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config HALL_SENSORS
+    bool "Hall sensors"
+    select HALL
+    help
+      The board's Hall sensors, its hall role, reached as HALL. Builds
+      fail on boards without them.
+
+menuconfig HALL
+    bool "Hall sensors"
+    help
+      Hall sensor class (pbl/drivers/hall.h): the three sensors of a
+      brushless motor, which tell the sector of its electrical angle.
