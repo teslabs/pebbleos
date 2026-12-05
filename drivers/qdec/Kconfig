@@ -13,3 +13,15 @@ menuconfig QDEC
     help
       Quadrature decoder class (pbl/drivers/qdec.h): the counts of
       incremental encoders.
+
+if QDEC
+
+config QDEC_SIM
+    bool "Simulator"
+    default y
+    depends on INVERTER_SIM
+    help
+      The encoder of the motor of the simulated inverter
+      (pbl/drivers/qdec/sim.h).
+
+endif # QDEC

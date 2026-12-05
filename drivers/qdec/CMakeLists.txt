@@ -3,3 +3,4 @@
 
 pbl_library()
 pbl_library_sources(qdec.c)
+pbl_library_sources_ifdef(CONFIG_QDEC_SIM sim.c)
