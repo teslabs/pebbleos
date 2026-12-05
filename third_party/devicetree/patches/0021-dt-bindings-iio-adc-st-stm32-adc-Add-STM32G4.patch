@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Sat, 5 Dec 2026 01:39:19 +0100
+Subject: [PATCH] dt-bindings: iio: adc: st,stm32-adc: Add STM32G4
+
+The ADCs of the STM32G4 series have the registers of the STM32H7 ones,
+with a bus clock and an optional kernel clock common to a pair of ADCs,
+and the 6 to 12-bit resolutions and 19 channels of the STM32MP13 one.
+Add their compatibles.
+
+Upstream describes no STM32G4 part, so this stays a fixup.
+---
+ iio/adc/st,stm32-adc.yaml | 38 +++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 37 insertions(+), 1 deletion(-)
+
+diff --git a/iio/adc/st,stm32-adc.yaml b/iio/adc/st,stm32-adc.yaml
+index c4c4575..39cda6c 100644
+--- a/iio/adc/st,stm32-adc.yaml
++++ b/iio/adc/st,stm32-adc.yaml
+@@ -25,6 +25,7 @@ properties:
+   compatible:
+     enum:
+       - st,stm32f4-adc-core
++      - st,stm32g4-adc-core
+       - st,stm32h7-adc-core
+       - st,stm32mp1-adc-core
+       - st,stm32mp13-adc-core
+@@ -133,7 +134,9 @@ allOf:
+       properties:
+         compatible:
+           contains:
+-            const: st,stm32h7-adc-core
++            enum:
++              - st,stm32g4-adc-core
++              - st,stm32h7-adc-core
+ 
+     then:
+       properties:
+@@ -241,6 +244,7 @@ patternProperties:
+       compatible:
+         enum:
+           - st,stm32f4-adc
++          - st,stm32g4-adc
+           - st,stm32h7-adc
+           - st,stm32mp1-adc
+           - st,stm32mp13-adc
+@@ -456,6 +460,38 @@ patternProperties:
+               items:
+                 minimum: 40
+ 
++      - if:
++          properties:
++            compatible:
++              contains:
++                const: st,stm32g4-adc
++
++        then:
++          properties:
++            reg:
++              enum:
++                - 0x0
++                - 0x100
++
++            interrupts:
++              minimum: 0
++              maximum: 1
++
++            assigned-resolution-bits:
++              enum: [6, 8, 10, 12]
++              default: 12
++
++            st,adc-channels:
++              minItems: 1
++              maxItems: 19
++              items:
++                minimum: 0
++                maximum: 18
++
++            st,min-sample-time-nsecs:
++              minItems: 1
++              maxItems: 19
++
+       - if:
+           properties:
+             compatible:
+-- 
+2.45.2
+
