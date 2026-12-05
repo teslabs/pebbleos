@@ -13,3 +13,16 @@ menuconfig QDEC
     help
       Quadrature decoder class (pbl/drivers/qdec.h): the counts of
       incremental encoders.
+
+if QDEC
+
+config QDEC_STM32
+    bool "STM32 timer counters"
+    default y
+    depends on DT_HAS_ST_STM32_TIMER_COUNTER_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      The encoder mode of the STM32 timers, on their channels 1 and 2.
+
+endif # QDEC
