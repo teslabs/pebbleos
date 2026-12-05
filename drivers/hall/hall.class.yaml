@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: hall
+type: struct pbl_hall
+include: pbl/drivers/hall.h
+driver-include: pbl/drivers/hall/driver.h
+roles:
+  hall: HALL_SENSORS
