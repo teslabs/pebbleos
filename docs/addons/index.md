@@ -29,6 +29,10 @@ up the add-ons that fit it. Its files are in `boards/addons/<addon>/`; see
   - STMicroelectronics three-phase motor driver, with current sensing
   - ST morpho
   - —
+* - [`x_nucleo_ihm16m1`](x_nucleo_ihm16m1/index.md)
+  - STMicroelectronics three-phase motor driver, with current sensing
+  - ST morpho
+  - —
 `````
 
 ```{toctree}
@@ -36,4 +40,5 @@ up the add-ons that fit it. Its files are in `boards/addons/<addon>/`; see
 
 sifli_lcm_1p85/index.md
 x_nucleo_ihm07m1/index.md
+x_nucleo_ihm16m1/index.md
 ```

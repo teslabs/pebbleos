@@ -1,0 +1,98 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+
+// IN1 to IN3 from TIM1 at 20 kHz, EN1 to EN3 on GPIOs, the phase currents on ADC1, and the
+// Hall sensors of the motor on J1, pulled up on the board, and the speed potentiometer on ADC1
+
+/ {
+	// The speed trimmer, R17
+	ihm16m1_speed: joystick {
+		compatible = "adc-joystick";
+		io-channels = <&adc1 8>;
+		poll-interval = <50>;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		axis@0 {
+			reg = <0>;
+			linux,code = <ABS_THROTTLE>;
+			abs-range = <0 3300>;
+			abs-fuzz = <20>;
+		};
+	};
+
+	ihm16m1_hall: hall-sensors {
+		compatible = "gpio-hall-sensors";
+		gpios = <&gpioa 15 GPIO_ACTIVE_HIGH>,
+			<&gpiob 3 GPIO_ACTIVE_HIGH>,
+			<&gpiob 10 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&pinctrl {
+	ihm16m1_tim1_default: tim1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 8, AF6)>, /* TIM1_CH1 */
+				 <STM32_PINMUX('A', 9, AF6)>, /* TIM1_CH2 */
+				 <STM32_PINMUX('A', 10, AF6)>; /* TIM1_CH3 */
+			bias-disable;
+			drive-push-pull;
+			slew-rate = <2>;
+		};
+	};
+
+	ihm16m1_adc1_default: adc1-0 {
+		pins {
+			pinmux = <STM32_PINMUX('A', 1, ANALOG)>, /* ADC1_IN2 */
+				 <STM32_PINMUX('B', 1, ANALOG)>, /* ADC1_IN12 */
+				 <STM32_PINMUX('B', 0, ANALOG)>, /* ADC1_IN15 */
+				 <STM32_PINMUX('C', 2, ANALOG)>; /* ADC1_IN8 */
+		};
+	};
+};
+
+&timers1 {
+	status = "okay";
+};
+
+&pwm1 {
+	pinctrl-0 = <&ihm16m1_tim1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&adc_12 {
+	status = "okay";
+};
+
+&adc1 {
+	pinctrl-0 = <&ihm16m1_adc1_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&gpiob {
+	status = "okay";
+};
+
+&ihm16m1_bridge {
+	pwms = <&pwm1 0 50000 0>, <&pwm1 1 50000 0>, <&pwm1 2 50000 0>;
+	en1-gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>;
+	en2-gpios = <&gpiob 14 GPIO_ACTIVE_HIGH>;
+	en3-gpios = <&gpiob 15 GPIO_ACTIVE_HIGH>;
+};
+
+&ihm16m1_sense1 {
+	io-channels = <&adc1 2>;
+};
+
+&ihm16m1_sense2 {
+	io-channels = <&adc1 12>;
+};
+
+&ihm16m1_sense3 {
+	io-channels = <&adc1 15>;
+};

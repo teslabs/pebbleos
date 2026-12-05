@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// X-NUCLEO-IHM16M1: an STSPIN830 three-phase bridge, in its ENx and INx mode, with a 0.33 ohm
+// shunt per phase, amplified by 1.53 around the middle of the ADC range, which reads up to about
+// 1 A undistorted
+
+/ {
+	ihm16m1_bridge: motor-driver {
+		compatible = "st,stspin830";
+		io-channels = <&ihm16m1_sense1>, <&ihm16m1_sense2>, <&ihm16m1_sense3>;
+	};
+
+	ihm16m1_sense1: current-sense-1 {
+		compatible = "current-sense-amplifier";
+		#io-channel-cells = <0>;
+		sense-resistor-micro-ohms = <330000>;
+		sense-gain-mult = <153>;
+		sense-gain-div = <100>;
+	};
+
+	ihm16m1_sense2: current-sense-2 {
+		compatible = "current-sense-amplifier";
+		#io-channel-cells = <0>;
+		sense-resistor-micro-ohms = <330000>;
+		sense-gain-mult = <153>;
+		sense-gain-div = <100>;
+	};
+
+	ihm16m1_sense3: current-sense-3 {
+		compatible = "current-sense-amplifier";
+		#io-channel-cells = <0>;
+		sense-resistor-micro-ohms = <330000>;
+		sense-gain-mult = <153>;
+		sense-gain-div = <100>;
+	};
+};

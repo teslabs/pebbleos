@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# On the ST morpho headers, which no binding describes yet: what it connects to is in the
+# overlay of each board
+connectors: []
