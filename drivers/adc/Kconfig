@@ -9,6 +9,19 @@ menuconfig ADC
 
 if ADC
 
+config ADC_HAS_SEQUENCE
+    bool
+    help
+      Selected by the drivers of ADCs that convert triggered sequences.
+
+config ADC_SEQUENCE
+    bool "Triggered sequences"
+    depends on ADC_HAS_SEQUENCE
+    help
+      Sequences of channels converted on every edge of a hardware
+      trigger, their samples handed to a handler from the ADC interrupt,
+      as a motor controller samples its phase currents.
+
 config ADC_SHELL
     bool "Shell commands"
     default DRIVER_SHELL
