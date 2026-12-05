@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig MCPWM
+    bool "Motor control PWMs"
+    help
+      Motor control PWM class (pbl/drivers/mcpwm.h): synchronized,
+      center-aligned outputs, as the half-bridges of a motor take them,
+      with a trigger at the middle of each period.

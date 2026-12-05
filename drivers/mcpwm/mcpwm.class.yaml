@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: mcpwm
+type: struct pbl_mcpwm
+include: pbl/drivers/mcpwm.h
+driver-include: pbl/drivers/mcpwm/driver.h
+provides:
+  # Cells are <channel period-ns flags>, flags those of <dt-bindings/pwm/pwm.h>
+  pwm: "PBL_MCPWM_CHANNEL(&{sym}, {0}, {1}, {2})"
