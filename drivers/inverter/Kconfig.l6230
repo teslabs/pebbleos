@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INVERTER_L6230
+    bool "ST L6230 and STSPIN830"
+    default y
+    depends on DT_HAS_ST_L6230_ENABLED || DT_HAS_ST_STSPIN830_ENABLED
+    select GPIO
+    select MCPWM
+    select ADC
+    imply ADC_SEQUENCE
+    help
+      The ST L6230 three-phase bridge, or the STSPIN830 with its MODE
+      pin low, which takes the same inputs, switched by a motor control PWM,
+      its phase currents sampled through low-side shunts by a triggered
+      ADC sequence.

@@ -17,6 +17,8 @@ menuconfig INVERTER
 
 if INVERTER
 
+rsource "Kconfig.l6230"
+
 module = DRIVER_INVERTER
 module-str = Inverter
 source "subsys/logging/Kconfig.template.log_level"

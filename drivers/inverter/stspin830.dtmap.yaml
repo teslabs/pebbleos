@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The driver of the L6230, the STSPIN830 with its MODE pin low taking the same inputs. The
+# phase currents reach the channels of an ADC through current sense amplifiers
+compatible: st,stspin830
+config: INVERTER_L6230
+class: inverter
+define: PBL_INVERTER_L6230_DEFINE
+args:
+  - name: true
+  - pwm: 0
+  - pwm: 1
+  - pwm: 2
+  - gpio: en1
+  - gpio: en2
+  - gpio: en3
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 0
+  - prop: sense-resistor-micro-ohms
+    of: io-channels
+    entry: 0
+  - prop: sense-gain-mult
+    of: io-channels
+    entry: 0
+    default: 1
+  - prop: sense-gain-div
+    of: io-channels
+    entry: 0
+    default: 1
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 1
+  - prop: sense-resistor-micro-ohms
+    of: io-channels
+    entry: 1
+  - prop: sense-gain-mult
+    of: io-channels
+    entry: 1
+    default: 1
+  - prop: sense-gain-div
+    of: io-channels
+    entry: 1
+    default: 1
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 2
+  - prop: sense-resistor-micro-ohms
+    of: io-channels
+    entry: 2
+  - prop: sense-gain-mult
+    of: io-channels
+    entry: 2
+    default: 1
+  - prop: sense-gain-div
+    of: io-channels
+    entry: 2
+    default: 1

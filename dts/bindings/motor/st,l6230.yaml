@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/motor/st,l6230.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: STMicroelectronics L6230 and STSPIN830 three-phase motor drivers
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  A three-phase bridge: each half-bridge connects its phase to the supply
+  while its INx input is high and to ground while it is low, as long as its
+  ENx input is high, and leaves the phase floating otherwise. The sources of
+  the low sides are brought out, for shunt resistors to ground, whose
+  voltages amplifiers offset to the middle of an ADC's range: the more
+  current flows into a phase, the lower its reading while its low side is
+  on. The STSPIN830 works so with its MODE pin low.
+
+properties:
+  compatible:
+    enum:
+      - st,l6230
+      - st,stspin830
+
+  pwms:
+    items:
+      - description: IN1
+      - description: IN2
+      - description: IN3
+
+  en1-gpios:
+    description: EN1.
+    maxItems: 1
+
+  en2-gpios:
+    description: EN2.
+    maxItems: 1
+
+  en3-gpios:
+    description: EN3.
+    maxItems: 1
+
+  io-channels:
+    description:
+      The current sense amplifiers of the phases, in order, as
+      current-sense-amplifier nodes.
+    items:
+      - description: Phase 1 current
+      - description: Phase 2 current
+      - description: Phase 3 current
+
+  vs-supply:
+    description: Power supply of the bridges, from 8 to 52 V, 7 to 45 V for the STSPIN830.
+
+required:
+  - compatible
+  - pwms
+  - en1-gpios
+  - en2-gpios
+  - en3-gpios
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    motor-driver {
+        compatible = "st,l6230";
+        pwms = <&pwm1 0 50000 0>, <&pwm1 1 50000 0>, <&pwm1 2 50000 0>;
+        en1-gpios = <&gpioc 10 GPIO_ACTIVE_HIGH>;
+        en2-gpios = <&gpioc 11 GPIO_ACTIVE_HIGH>;
+        en3-gpios = <&gpioc 12 GPIO_ACTIVE_HIGH>;
+        io-channels = <&sense1>, <&sense2>, <&sense3>;
+    };
