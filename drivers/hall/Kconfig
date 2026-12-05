@@ -24,4 +24,12 @@ config HALL_GPIO
     help
       Hall sensors read on three GPIOs.
 
+config HALL_SIM
+    bool "Simulator"
+    default y
+    depends on INVERTER_SIM
+    help
+      The Hall sensors of the motor of the simulated inverter
+      (pbl/drivers/hall/sim.h).
+
 endif # HALL
