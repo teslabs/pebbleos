@@ -58,3 +58,6 @@ ethernet:
 inverter:
   symbol: SIM_INVERTER
   include: pbl/drivers/inverter/sim.h
+encoder:
+  symbol: SIM_ENCODER
+  include: pbl/drivers/qdec/sim.h

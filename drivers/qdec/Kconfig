@@ -25,4 +25,12 @@ config QDEC_STM32
     help
       The encoder mode of the STM32 timers, on their channels 1 and 2.
 
+config QDEC_SIM
+    bool "Simulator"
+    default y
+    depends on INVERTER_SIM
+    help
+      The encoder of the motor of the simulated inverter
+      (pbl/drivers/qdec/sim.h).
+
 endif # QDEC
