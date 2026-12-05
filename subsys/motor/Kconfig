@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig MOTOR
+    bool "Motor control"
+    depends on INVERTER
+    select FOC
+    select HALL
+    select QDEC
+    help
+      Field-oriented control of brushless motors (pbl/motor/motor.h): the
+      current loop every switching period, with velocity and position
+      loops above it, on encoders, Hall sensors or a forced angle.
+
+if MOTOR
+
+config MOTOR_OUTER_DIVIDER
+    int "Switching periods per run of the velocity and position loops"
+    default 10
+    range 1 100
+    help
+      The velocity and position loops run once every this many periods
+      of the current loop.
+
+endif # MOTOR
