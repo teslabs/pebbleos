@@ -10,6 +10,8 @@ config INVERTER_PAC55XX
     select MCPWM
     select ADC
     select ADC_SEQUENCE
+    select INTC
     help
       The gate drivers and the current amplifiers of the analog front end
-      of the Qorvo PAC55XX, as the inverter of a motor.
+      of the Qorvo PAC55XX, as the inverter of a motor, with its overcurrent
+      protection.

@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
@@ -11,6 +12,7 @@
 #include <pbl/kernel/section.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -22,18 +24,36 @@ PBL_LOG_MODULE_DEFINE(driver_inverter_pac55xx, CONFIG_DRIVER_INVERTER_LOG_LEVEL)
 #define AFE_PWRSTAT   0x11U
 #define AFE_CFGAIO(n) (0x20U + (n))
 #define AFE_SIGSET    0x2aU
+#define AFE_LPDAC0    0x2cU
+#define AFE_LPDAC1    0x2dU
 #define AFE_ADCSCAN   0x2eU
-#define AFE_PROTINTM  0x30U
-#define AFE_PROTSTAT  0x31U
+#define AFE_PROTINTEN 0x30U
+#define AFE_PROTINT   0x31U
 #define AFE_ENSIG     0x38U
 #define AFE_CFGDRV1   0x61U
 #define AFE_ENDRV     0x66U
 #define AFE_ENBBM     0x67U
 
+#define AFE_SYSSTAT_NINTM PBL_BIT(0)
+
 #define AFE_CFGAIO_MODE_MASK PBL_GENMASK(7, 6)
 #define AFE_CFGAIO_MODE_DIFF 1U
 #define AFE_CFGAIO_GAIN_MASK PBL_GENMASK(5, 3)
+#define AFE_CFGAIO_LPOPT_2US 2U
+#define AFE_CFGAIO_LP_PR1    PBL_BIT(5)
 #define AFE_CFGAIO_OFFSET_EN PBL_BIT(3)
+
+#define AFE_SIGSET_LPROTHYS PBL_BIT(2)
+
+// The 10-bit LPDAC, over VREF
+#define AFE_LPDAC_MAX      0x3ffU
+#define AFE_LPDAC_HI_SHIFT 2U
+#define AFE_LPDAC_LO_MASK  PBL_GENMASK(1, 0)
+
+#define AFE_PROT_LP_ALL PBL_GENMASK(2, 0)
+#define AFE_PROT_ALL    (PBL_GENMASK(2, 0) | PBL_GENMASK(6, 4))
+
+#define AFE_CFGDRV1_PR1 (PBL_BIT(7) | PBL_BIT(5))
 
 // The amplifiers held at each sample, the multiplexer driven by the EMUX, the ADC buffer on
 #define AFE_ADCSCAN_SH_ALL PBL_GENMASK(2, 0)
@@ -50,6 +70,10 @@ PBL_LOG_MODULE_DEFINE(driver_inverter_pac55xx, CONFIG_DRIVER_INVERTER_LOG_LEVEL)
 
 // Sequences averaged for the offsets, with the gate drivers off
 #define UV_PER_V 1000000.0f
+#define UA_PER_A 1000000.0f
+
+// ADC counts per LPDAC step
+#define ADC_PER_LPDAC 4U
 
 // No switching this close to the sampling, for the amplifiers to settle
 #define SAMPLE_GUARD_NS 2000U
@@ -111,7 +135,7 @@ PBL_SECTION_HOT static void prv_samples(const struct pbl_adc *adc, const uint16_
 
   sample.vbus =
       st->seq.num_channels > 3U ? ((float)raw[3] + st->vbus_offset) * st->volts_per_count : NAN;
-  sample.faults = 0U;
+  sample.faults = st->fault ? PBL_INVERTER_FAULT_OVERCURRENT : 0U;
 
   pbl_inverter_period(&afe->inv, &sample);
 }
@@ -139,9 +163,56 @@ PBL_SECTION_HOT static void prv_set_duties(const struct pbl_inverter *inv, const
   afe->state->highest = highest;
 }
 
+// The gate drivers are off already: keep the outputs off too, and the line, low until restarted
+PBL_SECTION_HOT static void prv_fault(void *arg) {
+  const struct pbl_inverter_pac55xx *afe = arg;
+
+  (void)pbl_intc_disable(&afe->irq);
+  pbl_mcpwm_set_outputs(afe->phase[0].ctrl, false);
+  afe->state->fault = true;
+}
+
+// The comparators trip above their amplifier's offset by the limit, on the LPDAC they share
+static int prv_arm(const struct pbl_inverter_pac55xx *afe) {
+  struct pbl_inverter_pac55xx_state *st = afe->state;
+  uint32_t code = AFE_LPDAC_MAX;
+  int ret;
+
+  for (uint8_t n = 0U; n < 3U; n++) {
+    float counts = (float)afe->current_limit / UA_PER_A / st->amps_per_count[n];
+    float threshold = ((float)st->offsets[n] + counts) / (float)ADC_PER_LPDAC;
+
+    code = PBL_MIN(code, (uint32_t)PBL_MIN(threshold, (float)AFE_LPDAC_MAX));
+  }
+
+  if (code == AFE_LPDAC_MAX) {
+    PBL_LOG_WRN("Current limit past the range of the amplifiers");
+  }
+
+  ret = prv_write(afe, AFE_LPDAC0, (uint8_t)(code >> AFE_LPDAC_HI_SHIFT));
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_write(afe, AFE_LPDAC1, (uint8_t)(code & AFE_LPDAC_LO_MASK));
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_write(afe, AFE_PROTINT, AFE_PROT_ALL);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return pbl_intc_enable(&afe->irq);
+}
+
 static void prv_stop(const struct pbl_inverter *inv) {
   const struct pbl_inverter_pac55xx *afe = prv_afe(inv);
 
+  if (afe->current_limit != 0U) {
+    (void)pbl_intc_disable(&afe->irq);
+  }
   (void)prv_write(afe, AFE_ENDRV, 0U);
   (void)pbl_mcpwm_stop(afe->phase[0].ctrl);
   (void)pbl_adc_sequence_stop(afe->sense[0].channel.adc);
@@ -159,6 +230,7 @@ static int prv_start(const struct pbl_inverter *inv) {
     st->offsets[n] = 0U;
   }
   st->samples = 0U;
+  st->fault = false;
   prv_set_duties(inv, half);
 
   ret = pbl_adc_sequence_start(afe->sense[0].channel.adc, &st->seq);
@@ -184,6 +256,14 @@ static int prv_start(const struct pbl_inverter *inv) {
   ret = prv_read(afe, AFE_PWRSTAT, &status);
   if (ret == 0 && status != 0U) {
     PBL_LOG_WRN("Power manager faults %#x", status);
+  }
+
+  if (afe->current_limit != 0U) {
+    ret = prv_arm(afe);
+    if (ret != 0) {
+      prv_stop(inv);
+      return ret;
+    }
   }
 
   pbl_mcpwm_set_outputs(pwm, true);
@@ -214,10 +294,12 @@ static int prv_gain_code(const struct pbl_inverter_pac55xx_sense *sense, uint8_t
   return -EINVAL;
 }
 
-// Back to the reset state, the gate drivers off, then the amplifiers on
+// Back to the reset state, the gate drivers off, then the amplifiers on, with their
+// comparators on the gate drivers and the protection interrupt given a current limit
 static int prv_configure_afe(const struct pbl_inverter_pac55xx *afe) {
+  bool protect = afe->current_limit != 0U;
   static const uint8_t reset[][2] = {
-    {AFE_PWRSTAT, 0xffU}, {AFE_ENDRV, 0U},  {AFE_PROTINTM, 0U},
+    {AFE_PWRSTAT, 0xffU}, {AFE_ENDRV, 0U},  {AFE_PROTINTEN, 0U},
     {AFE_SYSSTAT, 0U},    {AFE_SIGSET, 0U}, {AFE_ADCSCAN, 0U},
     {AFE_CFGDRV1, 0U},    {AFE_ENSIG, 0U},  {AFE_ENBBM, AFE_ENBBM_EN},
   };
@@ -243,18 +325,36 @@ static int prv_configure_afe(const struct pbl_inverter_pac55xx *afe) {
 
     ret = prv_write(afe, AFE_CFGAIO(2U * amp),
                     PBL_FIELD_PREP(AFE_CFGAIO_MODE_MASK, AFE_CFGAIO_MODE_DIFF) |
-                        PBL_FIELD_PREP(AFE_CFGAIO_GAIN_MASK, gain));
+                        PBL_FIELD_PREP(AFE_CFGAIO_GAIN_MASK, gain) |
+                        (protect ? AFE_CFGAIO_LPOPT_2US : 0U));
     if (ret != 0) {
       return ret;
     }
 
-    ret = prv_write(afe, AFE_CFGAIO(2U * amp + 1U), AFE_CFGAIO_OFFSET_EN);
+    ret = prv_write(afe, AFE_CFGAIO(2U * amp + 1U),
+                    AFE_CFGAIO_OFFSET_EN | (protect ? AFE_CFGAIO_LP_PR1 : 0U));
     if (ret != 0) {
       return ret;
     }
   }
 
-  ret = prv_write(afe, AFE_PROTSTAT, 0xffU);
+  if (protect) {
+    const uint8_t prot[][2] = {
+      {AFE_SIGSET, AFE_SIGSET_LPROTHYS},
+      {AFE_CFGDRV1, AFE_CFGDRV1_PR1},
+      {AFE_PROTINTEN, AFE_PROT_LP_ALL},
+      {AFE_SYSSTAT, AFE_SYSSTAT_NINTM},
+    };
+
+    for (uint8_t n = 0U; n < PBL_ARRAY_SIZE(prot); n++) {
+      ret = prv_write(afe, prot[n][0], prot[n][1]);
+      if (ret != 0) {
+        return ret;
+      }
+    }
+  }
+
+  ret = prv_write(afe, AFE_PROTINT, 0xffU);
   if (ret != 0) {
     return ret;
   }
@@ -301,6 +401,13 @@ int pbl_inverter_pac55xx_init(const struct pbl_device *dev) {
   ret = prv_configure_afe(afe);
   if (ret != 0) {
     return ret;
+  }
+
+  if (afe->current_limit != 0U) {
+    ret = pbl_intc_request(&afe->irq, prv_fault, (void *)afe);
+    if (ret != 0) {
+      return ret;
+    }
   }
 
   ret = pbl_mcpwm_configure(pwm, afe->phase[0].period, channels);

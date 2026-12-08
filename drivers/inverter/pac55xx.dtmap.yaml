@@ -11,6 +11,9 @@ symbol: "{sym}_inverter"
 args:
   - name: true
   - self: pac55xx_afe
+  - irq: 0
+  - prop: qorvo,current-limit-microamp
+    default: 0
   - pwm: 0
   - pwm: 1
   - pwm: 2

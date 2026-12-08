@@ -22,6 +22,10 @@ description: |
   the amplifiers get, and through a voltage divider, the supply of the
   half-bridges.
 
+  A comparator on each amplifier can turn every gate driver off when its
+  output goes past a threshold, the low side shunts reading a current out of
+  the phase, and raise nIRQ1, the protection interrupt.
+
   In hibernate mode, the power manager cuts the power of the MCU until its
   wake-up timer expires or, when enabled, a press of the push button on
   AIO6 (PBTN).
@@ -49,6 +53,11 @@ properties:
     description:
       AIO6 takes an active-low push button, which wakes the system from
       hibernate mode.
+
+  qorvo,current-limit-microamp:
+    description:
+      Phase current that turns the gate drivers off, the limit of the
+      half-bridges. Without it, the comparators are left off.
 
   pwms:
     items:
@@ -85,6 +94,7 @@ examples:
             spi-max-frequency = <10000000>;
             interrupts-extended = <&gpioa 7 IRQ_TYPE_LEVEL_LOW>;
             system-power-controller;
+            qorvo,current-limit-microamp = <10000000>;
             pwms = <&timera 0 50000 0>, <&timera 1 50000 0>, <&timera 2 50000 0>;
             io-channels = <&sense_u>, <&sense_v>, <&sense_w>, <&vbus 0>;
         };

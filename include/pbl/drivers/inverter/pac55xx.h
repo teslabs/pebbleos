@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/adc.h>
+#include <pbl/drivers/intc.h>
 #include <pbl/drivers/inverter/driver.h>
 #include <pbl/drivers/mcpwm.h>
 #include <pbl/drivers/mfd/pac55xx_afe.h>
@@ -22,6 +23,10 @@
  * edge of any phase comes near the sampling, and the other two keep long enough pulses: duty
  * cycles in the guard either side of the sampling go to its edge, the highest to fully on. The
  * supply of the half-bridges, through a voltage divider, is optional.
+ *
+ * With a current limit, a comparator on each amplifier turns every gate driver off once a phase
+ * current flowing out of the motor through its low side goes past it, and the front end tells the
+ * MCU on its protection interrupt: the inverter reports an overcurrent until it is started again.
  * @{
  */
 
@@ -37,6 +42,7 @@ struct pbl_inverter_pac55xx_state {
   uint32_t offsets[3];
   uint32_t samples;
   uint8_t highest;
+  volatile bool fault;
 };
 /** @endcond */
 
@@ -56,6 +62,10 @@ struct pbl_inverter_pac55xx_sense {
 struct pbl_inverter_pac55xx {
   /** Inverter. */
   struct pbl_inverter inv;
+  /** Protection interrupt, nIRQ1. */
+  struct pbl_irq_spec irq;
+  /** Current limit, in microamperes, or 0 without protection. */
+  uint32_t current_limit;
   /** Phases U, V and W. */
   struct pbl_mcpwm_channel phase[3];
   /** Phase current senses. */
@@ -82,6 +92,8 @@ int pbl_inverter_pac55xx_init(const struct pbl_device *dev);
  * @param sym Symbol of the inverter.
  * @param _name Name.
  * @param _afe Analog front end core.
+ * @param _irq Protection interrupt, from PBL_IRQ_SPEC().
+ * @param _limit Current limit, in microamperes, or 0 without protection.
  * @param _u Phase U, from PBL_MCPWM_CHANNEL().
  * @param _v Phase V.
  * @param _w Phase W.
@@ -101,23 +113,23 @@ int pbl_inverter_pac55xx_init(const struct pbl_device *dev);
  * @param _vbus_out Divider of the supply: resistance across the output, in ohms.
  * @param _vbus_full Divider of the supply: total resistance, in ohms.
  */
-#define PBL_INVERTER_PAC55XX_DEFINE(sym, _name, _afe, _u, _v, _w, _ch1, _r1, _mult1, _div1, _ch2, \
-                                    _r2, _mult2, _div2, _ch3, _r3, _mult3, _div3, _vbus,          \
-                                    _vbus_out, _vbus_full)                                        \
-  PBL_INVERTER_STATE_DEFINE(sym);                                                                 \
-  static struct pbl_inverter_pac55xx_state sym##_pac55xx_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_inverter_pac55xx, struct pbl_inverter, inv) {               \
-    .inv = PBL_INVERTER_INIT(sym, _name, pbl_inverter_pac55xx_init, &(_afe)->dev,                 \
-                             &pbl_inverter_pac55xx_ops),                                          \
-    .phase = {_u, _v, _w},                                                                        \
-    .sense =                                                                                      \
-        {                                                                                         \
-          {.channel = _ch1, .shunt = (_r1), .mult = (_mult1), .div = (_div1)},                    \
-          {.channel = _ch2, .shunt = (_r2), .mult = (_mult2), .div = (_div2)},                    \
-          {.channel = _ch3, .shunt = (_r3), .mult = (_mult3), .div = (_div3)},                    \
-        },                                                                                        \
-    .vbus = _vbus, .vbus_out = (_vbus_out), .vbus_full = (_vbus_full),                            \
-    .state = &sym##_pac55xx_state,                                                                \
+#define PBL_INVERTER_PAC55XX_DEFINE(sym, _name, _afe, _irq, _limit, _u, _v, _w, _ch1, _r1, _mult1, \
+                                    _div1, _ch2, _r2, _mult2, _div2, _ch3, _r3, _mult3, _div3,     \
+                                    _vbus, _vbus_out, _vbus_full)                                  \
+  PBL_INVERTER_STATE_DEFINE(sym);                                                                  \
+  static struct pbl_inverter_pac55xx_state sym##_pac55xx_state;                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_inverter_pac55xx, struct pbl_inverter, inv) {                \
+    .inv = PBL_INVERTER_INIT(sym, _name, pbl_inverter_pac55xx_init, &(_afe)->dev,                  \
+                             &pbl_inverter_pac55xx_ops),                                           \
+    .irq = _irq, .current_limit = (_limit), .phase = {_u, _v, _w},                                 \
+    .sense =                                                                                       \
+        {                                                                                          \
+          {.channel = _ch1, .shunt = (_r1), .mult = (_mult1), .div = (_div1)},                     \
+          {.channel = _ch2, .shunt = (_r2), .mult = (_mult2), .div = (_div2)},                     \
+          {.channel = _ch3, .shunt = (_r3), .mult = (_mult3), .div = (_div3)},                     \
+        },                                                                                         \
+    .vbus = _vbus, .vbus_out = (_vbus_out), .vbus_full = (_vbus_full),                             \
+    .state = &sym##_pac55xx_state,                                                                 \
   }
 
 /** @} */
