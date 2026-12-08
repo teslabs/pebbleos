@@ -167,6 +167,17 @@ function(pbl_library_compile_options)
   target_compile_options(${PBL_CURRENT_LIBRARY} PRIVATE ${ARGN})
 endfunction()
 
+# Compile the given sources of the current library for speed (-O2), when the
+# build optimizes for size, for code whose speed matters more than its size.
+function(pbl_library_optimize_speed)
+  if(NOT pbl_optimize STREQUAL "-Os")
+    return()
+  endif()
+  pbl_library_ensure()
+  set_property(SOURCE ${ARGN} TARGET_DIRECTORY ${PBL_CURRENT_LIBRARY}
+    APPEND PROPERTY COMPILE_OPTIONS -O2)
+endfunction()
+
 # A vendor-supplied archive: lib<name>.a somewhere under the given paths.
 function(pbl_library_import name)
   set(found NOTFOUND)

@@ -48,6 +48,10 @@ pbl_library_sources(service.c util.c)
 `pbl_library_include_directories(dir...)`, `pbl_library_compile_definitions(def...)`, `pbl_library_compile_options(opt...)`
 : Compile settings private to the current library.
 
+`pbl_library_optimize_speed(src...)`
+: Compile some of the current library's sources for speed (`-O2`) when the
+  build optimizes for size, for code whose speed matters more than its size.
+
 `pbl_library_import(name path...)`
 : Link a prebuilt vendor archive, `lib<name>.a` found under one of the
   paths.
