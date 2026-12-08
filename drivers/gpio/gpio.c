@@ -6,6 +6,7 @@
 #include <pbl/drivers/gpio/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/section.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
@@ -79,7 +80,7 @@ int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
   return prv_configure(gpio->port, gpio->pin, flags | gpio->flags);
 }
 
-int pbl_gpio_get_raw(const struct pbl_gpio *gpio) {
+PBL_SECTION_HOT int pbl_gpio_get_raw(const struct pbl_gpio *gpio) {
   if (!pbl_gpio_is_connected(gpio)) {
     return 0;
   }
@@ -95,7 +96,7 @@ int pbl_gpio_set_raw(const struct pbl_gpio *gpio, bool level) {
   return gpio->port->ops->set(gpio->port, gpio->pin, level);
 }
 
-int pbl_gpio_get(const struct pbl_gpio *gpio) {
+PBL_SECTION_HOT int pbl_gpio_get(const struct pbl_gpio *gpio) {
   int level;
 
   if (!pbl_gpio_is_connected(gpio)) {
@@ -219,7 +220,7 @@ static PBL_ALWAYS_INLINE int prv_array_get_raw(const struct pbl_gpio_array *arra
   return 0;
 }
 
-int pbl_gpio_array_get_raw(const struct pbl_gpio_array *array, uint32_t *values) {
+PBL_SECTION_HOT int pbl_gpio_array_get_raw(const struct pbl_gpio_array *array, uint32_t *values) {
   return prv_array_get_raw(array, values);
 }
 
@@ -254,7 +255,7 @@ int pbl_gpio_array_set_raw(const struct pbl_gpio_array *array, uint32_t values) 
   return 0;
 }
 
-int pbl_gpio_array_get(const struct pbl_gpio_array *array, uint32_t *values) {
+PBL_SECTION_HOT int pbl_gpio_array_get(const struct pbl_gpio_array *array, uint32_t *values) {
   int ret = prv_array_get_raw(array, values);
 
   if (ret != 0) {

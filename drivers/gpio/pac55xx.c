@@ -8,6 +8,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
+#include <pbl/kernel/section.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
@@ -68,7 +69,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
   return 0;
 }
 
-static int prv_get(const struct pbl_gpio_port *port, uint8_t pin) {
+PBL_SECTION_HOT static int prv_get(const struct pbl_gpio_port *port, uint8_t pin) {
   return (prv_getreg(prv_port(port), PAC55XX_GPIO_IN_OFFSET) & PBL_BIT(pin)) != 0U;
 }
 
