@@ -15,6 +15,13 @@ and copied to RAM at boot. Code gets there in one of three ways:
 
 Without `CONFIG_RAMFUNC` all three are no-ops and the code stays in flash.
 
+Code also goes there for speed, on SoCs whose flash holds the CPU back. Code
+that runs often enough for its speed to matter, such as the control loop of a
+motor, is marked `PBL_SECTION_HOT`, which places it in `.ramfunc` with
+`CONFIG_RAMFUNC_HOT`; unlike `PBL_SECTION_RAM`, it may still be inlined. So
+are the stubs that bind interrupt lines to their handlers. The SoCs that need
+it imply the option.
+
 ## Layout
 
 The linker scripts document the memory map. `kernel/pebbleos.ld` explains

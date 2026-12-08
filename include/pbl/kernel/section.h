@@ -34,6 +34,17 @@
  * @brief Place the constant in RAM, for tables used by @ref PBL_SECTION_RAM functions.
  */
 
+/**
+ * @def PBL_SECTION_HOT
+ * @brief Run the function from RAM with @c CONFIG_RAMFUNC_HOT, for speed; it may still be inlined.
+ */
+
+#ifdef CONFIG_RAMFUNC_HOT
+#define PBL_SECTION_HOT PBL_SECTION(".ramfunc.text")
+#else
+#define PBL_SECTION_HOT
+#endif
+
 #ifdef CONFIG_RAMFUNC
 #define PBL_SECTION_RAM        PBL_NOINLINE PBL_SECTION(".ramfunc.text")
 #define PBL_SECTION_RAM_RODATA PBL_SECTION(".ramfunc.rodata")

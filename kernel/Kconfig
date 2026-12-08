@@ -372,6 +372,14 @@ config RAMFUNC
       section is loaded from flash and copied to RAM at boot. Selected
       by SoCs that need code to run while flash is unavailable.
 
+config RAMFUNC_HOT
+    bool "Hot code in RAM"
+    select RAMFUNC
+    help
+      Run the code marked hot, which runs often enough for its speed to
+      matter, such as the control loops of motors, from RAM, on SoCs
+      whose flash holds the CPU back.
+
 config SCRATCH_HEAP_SHARED
     bool "Scratch heap in the kernel heap" if RAM
     default y
