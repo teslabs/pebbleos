@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MCPWM_PAC55XX
+    bool "Qorvo PAC55XX PWM timers"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_TIMER_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Timers A to D of the Qorvo PAC55XX, their dead-time generators
+      making the complementary outputs of half-bridges.

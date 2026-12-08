@@ -3,3 +3,5 @@
 
 pbl_library()
 pbl_library_sources(mcpwm.c)
+pbl_library_sources_ifdef(CONFIG_MCPWM_PAC55XX pac55xx.c)
+pbl_library_optimize_speed(pac55xx.c)

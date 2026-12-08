@@ -7,3 +7,9 @@ menuconfig MCPWM
       Motor control PWM class (pbl/drivers/mcpwm.h): synchronized,
       center-aligned outputs, as the half-bridges of a motor take them,
       with a trigger at the middle of each period.
+
+if MCPWM
+
+rsource "Kconfig.pac55xx"
+
+endif # MCPWM

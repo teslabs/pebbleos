@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-timer
+config: MCPWM_PAC55XX
+class: mcpwm
+define: PBL_MCPWM_PAC55XX_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - prop: qorvo,adc-trigger
+  - prop: qorvo,dead-time-ns
+    default: 500
+  - pinctrl: default
+  - pinctrl: sleep

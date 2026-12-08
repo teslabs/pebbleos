@@ -1,0 +1,87 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pwm/qorvo,pac55723-timer.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 PWM timers
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  Timers A to D of the PAC55723: a 16-bit counter, eight capture and
+  compare units and four dead-time generators. Dead-time generator n makes
+  a complementary pair from compare unit n + 4: PWMn, the low side, and
+  PWMn+4, the high side, as the gate drivers of the PAC55723 take them.
+  Each compare unit also triggers the ADC sequencer. A PWM channel is a
+  dead-time generator, from 0 to 3.
+
+allOf:
+  - $ref: pwm.yaml#
+
+properties:
+  compatible:
+    const: qorvo,pac55723-timer
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    items:
+      - description: Timer
+      - description: Quadrature encoder
+
+  clocks:
+    maxItems: 1
+    description: PCLK.
+
+  "#pwm-cells":
+    const: 3
+
+  qorvo,adc-trigger:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    maximum: 24
+    description:
+      The trigger of the ADC sequencer that compare unit 0 drives; unit n
+      drives the one n above it.
+
+  qorvo,dead-time-ns:
+    description:
+      Time both outputs of a pair stay low, at each edge, for the switches of
+      a half-bridge.
+    default: 500
+
+  pinctrl-0: true
+  pinctrl-1: true
+
+  pinctrl-names:
+    items:
+      - const: default
+      - const: sleep
+    description:
+      The outputs on the timer, and off, driven low.
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - qorvo,adc-trigger
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+    pwm@40060000 {
+        compatible = "qorvo,pac55723-timer";
+        reg = <0x40060000 0x10000>;
+        interrupts = <7>, <11>;
+        clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+        #pwm-cells = <3>;
+        qorvo,adc-trigger = <0>;
+        qorvo,dead-time-ns = <300>;
+    };

@@ -124,6 +124,49 @@
 			status = "disabled";
 		};
 
+		timera: pwm@40060000 {
+			compatible = "qorvo,pac55723-timer";
+			reg = <0x40060000 0x10000>;
+			interrupts = <7>, <11>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			#pwm-cells = <3>;
+			qorvo,adc-trigger = <0>;
+			pinctrl-0 = <&timera_default>;
+			pinctrl-1 = <&timera_sleep>;
+			pinctrl-names = "default", "sleep";
+			status = "disabled";
+		};
+
+		timerb: pwm@40070000 {
+			compatible = "qorvo,pac55723-timer";
+			reg = <0x40070000 0x10000>;
+			interrupts = <8>, <12>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			#pwm-cells = <3>;
+			qorvo,adc-trigger = <8>;
+			status = "disabled";
+		};
+
+		timerc: pwm@40080000 {
+			compatible = "qorvo,pac55723-timer";
+			reg = <0x40080000 0x10000>;
+			interrupts = <9>, <13>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			#pwm-cells = <3>;
+			qorvo,adc-trigger = <16>;
+			status = "disabled";
+		};
+
+		timerd: pwm@40090000 {
+			compatible = "qorvo,pac55723-timer";
+			reg = <0x40090000 0x10000>;
+			interrupts = <10>, <14>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			#pwm-cells = <3>;
+			qorvo,adc-trigger = <24>;
+			status = "disabled";
+		};
+
 		gptimera: timer@400b0000 {
 			compatible = "qorvo,pac55723-gptimer";
 			reg = <0x400b0000 0x10000>;
@@ -181,6 +224,60 @@
 			#size-cells = <1>;
 			ranges = <0 0x400d1400 0x1c00>;
 			qorvo,scc = <&scc>;
+
+			// The inputs of the gate drivers: DRL0 to DRL2, then DRH3 to DRH5
+			timera_default: timera-default-state {
+				tapwm0-pins {
+					pins = "PB0";
+					function = "tapwm0";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				tapwm1-pins {
+					pins = "PB1";
+					function = "tapwm1";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				tapwm2-pins {
+					pins = "PB2";
+					function = "tapwm2";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				tapwm4-pins {
+					pins = "PB4";
+					function = "tapwm4";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				tapwm5-pins {
+					pins = "PB5";
+					function = "tapwm5";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				tapwm6-pins {
+					pins = "PB6";
+					function = "tapwm6";
+					drive-push-pull;
+					bias-disable;
+				};
+			};
+
+			timera_sleep: timera-sleep-state {
+				gpio-pins {
+					pins = "PB0", "PB1", "PB2", "PB4", "PB5", "PB6";
+					function = "gpio";
+					output-low;
+					bias-disable;
+				};
+			};
 
 			usarta_default: usarta-default-state {
 				usasclk-pins {
