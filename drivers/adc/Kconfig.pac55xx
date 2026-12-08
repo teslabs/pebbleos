@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ADC_PAC55XX
+    bool "Qorvo PAC55XX ADC"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_ADC_ENABLED
+    select CLK
+    select NVMEM
+    select PINCTRL
+    select ADC_HAS_SEQUENCE
+    help
+      The 12-bit ADC of the Qorvo PAC55XX, with the multiplexer of its
+      analog front end, converting triggered sequences on its sequencer.
+
+config ADC_PAC55XX_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on ADC_PAC55XX
+    help
+      Priority of the interrupt from which the handlers of triggered
+      sequences run.

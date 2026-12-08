@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/iio/adc/qorvo,pac55723-adc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 ADC
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  12-bit SAR ADC of the PAC55723, on the 2.5 V reference of its analog front
+  end, with a sequencer that converts series of channels on the edges of the
+  PWM timers. Inputs ADC1 to ADC7 are pins; ADC0 is the output of the
+  multiplexer of the analog front end, which the ADC selects over its EMUX
+  serial port. The channels, inputs and multiplexer selections, are those of
+  dt-bindings/iio/adc/qorvo,pac55723-adc.h.
+
+properties:
+  compatible:
+    const: qorvo,pac55723-adc
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    items:
+      - description: ADC0
+      - description: ADC1
+      - description: ADC2
+      - description: ADC3
+
+  clocks:
+    maxItems: 1
+    description: SCLK.
+
+  "#io-channel-cells":
+    const: 1
+
+  pinctrl-0: true
+
+  pinctrl-names:
+    items:
+      - const: default
+    description: The EMUX port.
+
+  nvmem-cells:
+    items:
+      - description: Factory offset, in counts, Q16.
+      - description: Factory gain, in counts per volt, Q16.
+
+  nvmem-cell-names:
+    items:
+      - const: offset
+      - const: gain
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - "#io-channel-cells"
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+    adc@40000000 {
+        compatible = "qorvo,pac55723-adc";
+        reg = <0x40000000 0x10000>;
+        interrupts = <3>, <4>, <5>, <6>;
+        clocks = <&scc PAC55723_SCC_CLK_SCLK>;
+        #io-channel-cells = <1>;
+    };

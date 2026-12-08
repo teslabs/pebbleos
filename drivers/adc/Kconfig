@@ -30,6 +30,7 @@ config ADC_SHELL
       The adc shell command, to list the ADCs and convert a channel.
 
 rsource "Kconfig.nrf5_saadc"
+rsource "Kconfig.pac55xx"
 rsource "Kconfig.sf32lb57_gpadc"
 rsource "Kconfig.stm32h7"
 

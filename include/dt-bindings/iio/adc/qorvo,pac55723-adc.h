@@ -1,0 +1,34 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause) */
+
+#ifndef _DT_BINDINGS_IIO_ADC_QORVO_PAC55723_ADC_H
+#define _DT_BINDINGS_IIO_ADC_QORVO_PAC55723_ADC_H
+
+/* Inputs of the PAC55723 ADC, as io-channels take them */
+#define PAC55723_ADC_ADC0 0
+#define PAC55723_ADC_ADC1 1
+#define PAC55723_ADC_ADC2 2
+#define PAC55723_ADC_ADC3 3
+#define PAC55723_ADC_ADC4 4
+#define PAC55723_ADC_ADC5 5
+#define PAC55723_ADC_ADC6 6
+#define PAC55723_ADC_ADC7 7
+/* Through the multiplexer of the analog front end, on ADC0 */
+#define PAC55723_ADC_AIO10 8
+#define PAC55723_ADC_AIO32 9
+#define PAC55723_ADC_AIO54 10
+#define PAC55723_ADC_AB1 11
+#define PAC55723_ADC_AB2 12
+#define PAC55723_ADC_AB3 13
+#define PAC55723_ADC_AB4 14
+#define PAC55723_ADC_AB5 15
+#define PAC55723_ADC_AB6 16
+#define PAC55723_ADC_AB7 17
+#define PAC55723_ADC_AB8 18
+#define PAC55723_ADC_AB9 19
+#define PAC55723_ADC_AB10 20
+#define PAC55723_ADC_AB11 21
+#define PAC55723_ADC_AB12 22
+#define PAC55723_ADC_VREF_DIV2 23
+
+#endif /* _DT_BINDINGS_IIO_ADC_QORVO_PAC55723_ADC_H */

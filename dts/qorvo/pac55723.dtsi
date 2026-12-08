@@ -73,6 +73,19 @@
 			};
 		};
 
+		adc: adc@40000000 {
+			compatible = "qorvo,pac55723-adc";
+			reg = <0x40000000 0x10000>;
+			interrupts = <3>, <4>, <5>, <6>;
+			clocks = <&scc PAC55723_SCC_CLK_SCLK>;
+			pinctrl-0 = <&adc_default>;
+			pinctrl-names = "default";
+			nvmem-cells = <&info_adc_offset>, <&info_adc_gain>;
+			nvmem-cell-names = "offset", "gain";
+			#io-channel-cells = <1>;
+			status = "disabled";
+		};
+
 		// The SPI SOC bus to the analog subsystem, on PA3 to PA6, and its protection interrupt on PA7,
 		// which no pin brings out
 		usarta: spi@40020000 {
@@ -224,6 +237,30 @@
 			#size-cells = <1>;
 			ranges = <0 0x400d1400 0x1c00>;
 			qorvo,scc = <&scc>;
+
+			// The EMUX port to the analog front end, and its multiplexer's output on ADC0, which
+			// no pin brings out
+			adc_default: adc-default-state {
+				emuxd-pins {
+					pins = "PA1";
+					function = "emuxd";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				emuxc-pins {
+					pins = "PA2";
+					function = "emuxc";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				adc0-pins {
+					pins = "PG7";
+					function = "analog";
+					bias-disable;
+				};
+			};
 
 			// The inputs of the gate drivers: DRL0 to DRL2, then DRH3 to DRH5
 			timera_default: timera-default-state {

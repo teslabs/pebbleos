@@ -18,4 +18,5 @@ the ADC structure and its operations.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| Qorvo PAC55XX ADC | `qorvo,pac55723-adc` | `CONFIG_ADC_PAC55XX` |
 | SiFli SF32LB57 GPADC | `sifli,sf32lb57-gpadc` | `CONFIG_ADC_SF32LB57_GPADC` |
