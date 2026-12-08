@@ -1,6 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Core Devices LLC
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
+&adc_default {
+	/* VIN sense */
+	adc6-pins {
+		pins = "PF6";
+		function = "analog";
+		bias-disable;
+	};
+};
+
 &pinctrl {
 	usartc_default: usartc-default-state {
 		tx-pins {
