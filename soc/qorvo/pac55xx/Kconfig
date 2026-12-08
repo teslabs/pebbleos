@@ -8,6 +8,7 @@ config SOC_PAC55XX
     select CPU_HAS_FPU
     select PINCTRL
     select SOC_HAS_UNIQUE_ID
+    imply RAMFUNC_HOT
     help
       Qorvo PAC55XX series, selected by its SoCs.
 
