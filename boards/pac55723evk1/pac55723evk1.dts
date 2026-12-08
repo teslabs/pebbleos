@@ -109,6 +109,7 @@
 // mode, which only a power cycle ends.
 &afe {
 	system-power-controller;
+	qorvo,current-limit-microamp = <10000000>;
 	pwms = <&timera 0 50000 0>, <&timera 1 50000 0>, <&timera 2 50000 0>;
 	io-channels = <&sense_u>, <&sense_v>, <&sense_w>, <&vin_sense 0>;
 	status = "okay";
