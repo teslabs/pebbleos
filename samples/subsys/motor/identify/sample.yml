@@ -10,6 +10,7 @@ expect:
   - 'Sample done'
 boards:
   - native
+  - pac55723evk1
 roles:
   - inverter
   - hall

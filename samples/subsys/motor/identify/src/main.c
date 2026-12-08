@@ -19,8 +19,8 @@
 
 #define PI 3.14159265f
 
-// The supply the bridge is given, which the add-on cannot tell yet: it scales every voltage
-// applied, so it has to be right. The simulated motor gives its own
+// The supply of the inverter, where it does not measure it: it scales every voltage applied, so
+// it has to be right then. The simulated motor gives its own
 #define VBUS_V 48.0f
 
 // Limits in turns, as the counts of a turn are the encoder's, or six per electrical turn
@@ -28,7 +28,7 @@
 #define ACCELERATION_TURNS   20.0f
 
 // What is known before: the counts per turn of the encoder, 1024 lines, or else the pole pairs,
-// and the supply. The currents stay within what the shunts of the add-on read undistorted
+// and the supply. The currents stay within what the shunts read undistorted
 static struct pbl_motor_params s_params = {
 #ifdef CONFIG_QDEC_ENCODER
   .encoder_counts = 4096,
