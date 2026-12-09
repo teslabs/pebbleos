@@ -46,7 +46,9 @@
  * ret = pbl_motor_set_mode(&s_motor, PBL_MOTOR_MODE_VELOCITY);
  * @endcode
  *
- * The functions are called from threads.
+ * The functions are called from threads. The inverter's interrupt may be a zero-latency one, for
+ * no other activity to delay the periods: a monitor then calls no kernel function, and what it
+ * shares with threads takes pbl_motor_lock(), which pbl_irq_lock() alone would not hold off.
  * @{
  */
 
@@ -161,6 +163,8 @@ struct pbl_motor_status {
 
 /**
  * @brief What a period measured and applied, for identification routines.
+ *
+ * Called from the inverter's interrupt, maybe a zero-latency one, so it calls no kernel function.
  *
  * @param sample What the inverter measured.
  * @param status The motor, after the period.
@@ -311,6 +315,22 @@ void pbl_motor_force_angle(struct pbl_motor *motor, bool forced, float angle, fl
  * @param user_data User data passed to @p monitor.
  */
 void pbl_motor_set_monitor(struct pbl_motor *motor, pbl_motor_monitor_t monitor, void *user_data);
+
+/**
+ * @brief Hold off the periods, and their monitor, however urgent the inverter's interrupt is.
+ *
+ * Masks every interrupt, so held for a few instructions at most. Nests, by its key.
+ *
+ * @return Key for pbl_motor_unlock().
+ */
+unsigned int pbl_motor_lock(void);
+
+/**
+ * @brief Let the periods run again.
+ *
+ * @param key Key pbl_motor_lock() returned.
+ */
+void pbl_motor_unlock(unsigned int key);
 
 /**
  * @brief Take a snapshot of the motor.

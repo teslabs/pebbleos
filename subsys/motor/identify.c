@@ -8,7 +8,6 @@
 #include <string.h>
 
 #include <pbl/kernel/delay.h>
-#include <pbl/kernel/irq.h>
 #include <pbl/logging/logging.h>
 #include <pbl/motor/identify.h>
 
@@ -192,26 +191,26 @@ static void prv_monitor(const struct pbl_inverter_sample *sample, const struct p
 }
 
 static void prv_phase(struct ident *id, enum phase phase) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   id->phase = phase;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 static float prv_average(struct ident *id, uint32_t ms) {
   float average;
 
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   id->sum = 0.0f;
   id->count = 0U;
   id->phase = PHASE_AVERAGE;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 
   pbl_sleep_ms(ms);
 
-  pbl_irq_lock();
+  key = pbl_motor_lock();
   id->phase = PHASE_NONE;
   average = (id->count > 0U) ? id->sum / (float)id->count : 0.0f;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 
   return average;
 }
@@ -316,13 +315,13 @@ static int prv_time_constant(struct ident *id, float v1, float i1, float v2, flo
     pbl_motor_set_voltage(id->motor, v1, 0.0f);
     pbl_sleep_ms(50U);
 
-    pbl_irq_lock();
+    unsigned int key = pbl_motor_lock();
     id->step_voltage = v2;
     id->decimation = decimation;
     id->ticks = 0U;
     id->samples = 0U;
     id->phase = PHASE_STEP;
-    pbl_irq_unlock();
+    pbl_motor_unlock(key);
 
     (void)PBL_POLL_SLEEP_MS(id->samples >= STEP_SAMPLES, 1U, 2000U);
     prv_phase(id, PHASE_NONE);
@@ -375,7 +374,7 @@ static int prv_spin(struct ident *id, const struct pbl_motor_identify_config *cf
   pbl_motor_set_current(motor, 0.0f, 0.0f);
   prv_wait_still(motor);
 
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   memset(&id->fit_ticks, 0, sizeof(*id) - offsetof(struct ident, fit_ticks));
   id->counts_per_radian = counts_per_turn / TWO_PI;
   id->origin = motor->status.position;
@@ -386,19 +385,19 @@ static int prv_spin(struct ident *id, const struct pbl_motor_identify_config *cf
   id->fit_counts = (uint32_t)fmaxf(1.0f, cfg->max_velocity * id->counts_per_radian / FIT_HZ);
   id->fit_period = (uint32_t)lroundf(0.05f / id->period);
   id->phase = PHASE_SPIN;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 
   pbl_motor_set_current(motor, 0.0f, current);
   (void)PBL_POLL_SLEEP_MS(id->spun, 1U, SPIN_MAX_MS);
 
   // Then coasting down, with no current: friction alone slows it
-  pbl_irq_lock();
+  key = pbl_motor_lock();
   pbl_motor_set_current(motor, 0.0f, 0.0f);
   id->start_velocity = fabsf(motor->status.velocity) / id->counts_per_radian;
   id->origin = motor->status.position;
   id->spun = false;
   id->phase = PHASE_COAST;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 
   (void)PBL_POLL_SLEEP_MS(id->spun, 1U, 2U * SPIN_MAX_MS);
   prv_phase(id, PHASE_NONE);
@@ -558,13 +557,13 @@ static int prv_run(struct ident *id, const struct pbl_motor_identify_config *cfg
     pbl_motor_set_params(motor, p);
   }
 
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   id->offset_sin = 0.0f;
   id->offset_cos = 0.0f;
   id->hall = st.hall;
   id->transitions = 0U;
   id->phase = PHASE_DRAG;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 
   prv_drag_turn(motor, cfg->speed);
   forward = id->transitions;

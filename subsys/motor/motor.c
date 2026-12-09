@@ -283,9 +283,9 @@ int pbl_motor_init(struct pbl_motor *motor, const struct pbl_motor_config *confi
 }
 
 void pbl_motor_set_params(struct pbl_motor *motor, const struct pbl_motor_params *params) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   prv_load_params(motor, params);
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 int pbl_motor_enable(struct pbl_motor *motor) {
@@ -344,7 +344,7 @@ int pbl_motor_set_mode(struct pbl_motor *motor, enum pbl_motor_mode mode) {
     return -ENOTSUP;
   }
 
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
 
   switch (mode) {
     case PBL_MOTOR_MODE_VOLTAGE:
@@ -382,22 +382,22 @@ int pbl_motor_set_mode(struct pbl_motor *motor, enum pbl_motor_mode mode) {
 
   motor->mode = mode;
 
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 
   return 0;
 }
 
 void pbl_motor_set_voltage(struct pbl_motor *motor, float vd, float vq) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   motor->voltage_ref.d = vd;
   motor->voltage_ref.q = vq;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 void pbl_motor_set_current(struct pbl_motor *motor, float id, float iq) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   prv_set_current_ref(motor, id, iq);
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 void pbl_motor_set_velocity(struct pbl_motor *motor, float velocity) {
@@ -405,14 +405,14 @@ void pbl_motor_set_velocity(struct pbl_motor *motor, float velocity) {
 }
 
 void pbl_motor_set_position(struct pbl_motor *motor, int32_t position) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   motor->position_ref = position;
   motor->profiled = false;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 void pbl_motor_move(struct pbl_motor *motor, int32_t position) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   if (!motor->profiled) {
     motor->profile_base = motor->status.position;
     motor->profile_fraction = 0.0f;
@@ -420,26 +420,38 @@ void pbl_motor_move(struct pbl_motor *motor, int32_t position) {
   }
   motor->position_ref = position;
   motor->profiled = true;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 void pbl_motor_force_angle(struct pbl_motor *motor, bool forced, float angle, float speed) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   motor->forced = forced;
   motor->forced_angle = angle;
   motor->forced_speed = speed;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
 
 void pbl_motor_set_monitor(struct pbl_motor *motor, pbl_motor_monitor_t monitor, void *user_data) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   motor->monitor = monitor;
   motor->monitor_data = user_data;
+  pbl_motor_unlock(key);
+}
+
+// The kernel lock for interrupts it masks, as those of hosts, then every interrupt
+unsigned int pbl_motor_lock(void) {
+  pbl_irq_lock();
+
+  return pbl_irq_disable_all();
+}
+
+void pbl_motor_unlock(unsigned int key) {
+  pbl_irq_restore_all(key);
   pbl_irq_unlock();
 }
 
 void pbl_motor_get_status(struct pbl_motor *motor, struct pbl_motor_status *status) {
-  pbl_irq_lock();
+  unsigned int key = pbl_motor_lock();
   *status = motor->status;
-  pbl_irq_unlock();
+  pbl_motor_unlock(key);
 }
