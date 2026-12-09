@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The phase currents reach the ADC through current sense amplifiers, the supply through a
+# voltage divider
+compatible: qorvo,pac55723-afe
+config: INVERTER_PAC55XX
+class: inverter
+define: PBL_INVERTER_PAC55XX_DEFINE
+symbol: "{sym}_inverter"
+args:
+  - name: true
+  - self: pac55xx_afe
+  - pwm: 0
+  - pwm: 1
+  - pwm: 2
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 0
+  - prop: sense-resistor-micro-ohms
+    of: io-channels
+    entry: 0
+  - prop: sense-gain-mult
+    of: io-channels
+    entry: 0
+    default: 1
+  - prop: sense-gain-div
+    of: io-channels
+    entry: 0
+    default: 1
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 1
+  - prop: sense-resistor-micro-ohms
+    of: io-channels
+    entry: 1
+  - prop: sense-gain-mult
+    of: io-channels
+    entry: 1
+    default: 1
+  - prop: sense-gain-div
+    of: io-channels
+    entry: 1
+    default: 1
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 2
+  - prop: sense-resistor-micro-ohms
+    of: io-channels
+    entry: 2
+  - prop: sense-gain-mult
+    of: io-channels
+    entry: 2
+    default: 1
+  - prop: sense-gain-div
+    of: io-channels
+    entry: 2
+    default: 1
+  - self: io-channel
+    of: [io-channels, io-channels]
+    entry: 3
+    default: "PBL_ADC_CHANNEL(nullptr, 0)"
+  - prop: output-ohms
+    of: io-channels
+    entry: 3
+    default: 0
+  - prop: full-ohms
+    of: io-channels
+    entry: 3
+    default: 0

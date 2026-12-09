@@ -12,7 +12,15 @@ maintainers:
 
 description: |
   The analog half of the PAC55723, on its internal SPI bus: power manager,
-  signal manager and the gate drivers of three half-bridges.
+  signal manager and the gate drivers of three half-bridges. The signal
+  manager has three differential amplifiers, AIO0/AIO1 to AIO4/AIO5, of
+  programmable gain, whose outputs it multiplexes to the ADC, and the gate
+  drivers DRL0 to DRL2 and DRH3 to DRH5 follow the PWM outputs of Timer A.
+
+  As the inverter of a motor, the node gives the PWM channels of the three
+  phases and, through current sense amplifiers, their shunts and the gain
+  the amplifiers get, and through a voltage divider, the supply of the
+  half-bridges.
 
   In hibernate mode, the power manager cuts the power of the MCU until its
   wake-up timer expires or, when enabled, a press of the push button on
@@ -42,6 +50,20 @@ properties:
       AIO6 takes an active-low push button, which wakes the system from
       hibernate mode.
 
+  pwms:
+    items:
+      - description: Phase U
+      - description: Phase V
+      - description: Phase W
+
+  io-channels:
+    minItems: 3
+    items:
+      - description: Current of phase U, a current sense amplifier
+      - description: Current of phase V, a current sense amplifier
+      - description: Current of phase W, a current sense amplifier
+      - description: Supply of the half-bridges, a voltage divider
+
 required:
   - compatible
   - reg
@@ -63,5 +85,7 @@ examples:
             spi-max-frequency = <10000000>;
             interrupts-extended = <&gpioa 7 IRQ_TYPE_LEVEL_LOW>;
             system-power-controller;
+            pwms = <&timera 0 50000 0>, <&timera 1 50000 0>, <&timera 2 50000 0>;
+            io-channels = <&sense_u>, <&sense_v>, <&sense_w>, <&vbus 0>;
         };
     };

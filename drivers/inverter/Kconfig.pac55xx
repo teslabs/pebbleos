@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INVERTER_PAC55XX
+    bool "Qorvo PAC55XX analog front end"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_AFE_ENABLED
+    select MFD
+    select MFD_PAC55XX_AFE
+    select MCPWM
+    select ADC
+    select ADC_SEQUENCE
+    help
+      The gate drivers and the current amplifiers of the analog front end
+      of the Qorvo PAC55XX, as the inverter of a motor.

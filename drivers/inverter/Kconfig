@@ -25,6 +25,8 @@ config INVERTER_SIM
       Simulated inverter, driving a simulated brushless motor
       (pbl/drivers/inverter/sim.h).
 
+rsource "Kconfig.pac55xx"
+
 module = DRIVER_INVERTER
 module-str = Inverter
 source "subsys/logging/Kconfig.template.log_level"

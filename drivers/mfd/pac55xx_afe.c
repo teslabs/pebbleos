@@ -108,4 +108,4 @@ void pbl_mfd_pac55xx_afe_power_off(enum pbl_sys_off_mode mode, void *user_data) 
   pbl_busy_wait_us(HIBERNATE_ENTRY_US);
 }
 
-#include PBL_DT_INSTANCES(qorvo_pac55723_afe)
+#include PBL_DT_INSTANCES(qorvo_pac55723_afe_pac55xx_afe)
