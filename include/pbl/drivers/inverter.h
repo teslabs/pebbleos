@@ -60,6 +60,9 @@ struct pbl_inverter_sample {
 /**
  * @brief Handler of a switching period, called from an interrupt.
  *
+ * The interrupt may be a zero-latency one, as the driver's configuration chooses: the handler
+ * then calls no kernel function, and pbl_irq_lock() does not hold it off.
+ *
  * @param inv Inverter.
  * @param sample What the inverter measured in the period.
  * @param user_data User data given to pbl_inverter_start().

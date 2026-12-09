@@ -13,10 +13,18 @@ config ADC_PAC55XX
       The 12-bit ADC of the Qorvo PAC55XX, with the multiplexer of its
       analog front end, converting triggered sequences on its sequencer.
 
+config ADC_PAC55XX_ZERO_LATENCY
+    bool "Zero-latency interrupt"
+    depends on ADC_PAC55XX && KERNEL_ZERO_LATENCY_IRQS
+    help
+      Run the handlers of triggered sequences from a zero-latency
+      interrupt, which the kernel never masks, for a control loop no
+      other activity delays. They then call no kernel function.
+
 config ADC_PAC55XX_IRQ_PRIO
     int "Interrupt priority"
     default 0
-    depends on ADC_PAC55XX
+    depends on ADC_PAC55XX && !ADC_PAC55XX_ZERO_LATENCY
     help
       Priority of the interrupt from which the handlers of triggered
       sequences run.

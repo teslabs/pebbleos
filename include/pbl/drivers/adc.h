@@ -83,6 +83,9 @@ int pbl_adc_read(const struct pbl_adc_channel *channel, int32_t *microvolt);
 /**
  * @brief Handler of the samples of a sequence, called from the ADC interrupt.
  *
+ * The interrupt may be a zero-latency one, as the driver's configuration chooses: the handler
+ * then calls no kernel function, and pbl_irq_lock() does not hold it off.
+ *
  * @param adc ADC.
  * @param samples Raw samples, in the order of the channels of the sequence.
  * @param user_data User data of the sequence.

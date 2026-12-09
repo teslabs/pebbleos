@@ -35,6 +35,16 @@
 /** @cond INTERNAL_HIDDEN */
 #define PBL_ADC_PAC55XX_NUM_CHANNELS 24U
 
+/** @cond INTERNAL_HIDDEN */
+#ifdef CONFIG_ADC_PAC55XX_ZERO_LATENCY
+#define PBL_ADC_PAC55XX_IRQ_PRIO  0
+#define PBL_ADC_PAC55XX_IRQ_FLAGS PBL_IRQ_ZERO_LATENCY
+#else
+#define PBL_ADC_PAC55XX_IRQ_PRIO  CONFIG_ADC_PAC55XX_IRQ_PRIO
+#define PBL_ADC_PAC55XX_IRQ_FLAGS 0
+#endif
+/** @endcond */
+
 struct pbl_adc_pac55xx_state {
   const struct pbl_adc_sequence *seq;
   uint8_t entries[PBL_ADC_PAC55XX_SEQUENCE_MAX];
@@ -81,20 +91,20 @@ void pbl_adc_pac55xx_irq_handler(const struct pbl_adc_pac55xx *adc);
  * @param _trim_offset Factory offset, from PBL_NVMEM_CELL(), or {}.
  * @param _trim_gain Factory gain, from PBL_NVMEM_CELL(), or {}.
  */
-#define PBL_ADC_PAC55XX_DEFINE(sym, _name, _base, _clk, _irq, _pinctrl, _trim_offset, _trim_gain)  \
-  PBL_ADC_STATE_DEFINE(sym);                                                                       \
-  static struct pbl_adc_pac55xx_state sym##_pac55xx_state;                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_adc_pac55xx, struct pbl_adc, adc){                           \
-    .adc = PBL_ADC_INIT(sym, _name, nullptr, &pbl_adc_pac55xx_ops, PBL_ADC_PAC55XX_NUM_CHANNELS),  \
-    .base = (_base),                                                                               \
-    .clk = _clk,                                                                                   \
-    .irq = (_irq),                                                                                 \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                  \
-    .trim_offset = _trim_offset,                                                                   \
-    .trim_gain = _trim_gain,                                                                       \
-    .state = &sym##_pac55xx_state,                                                                 \
-  };                                                                                               \
-  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_ADC_PAC55XX_IRQ_PRIO, pbl_adc_pac55xx_irq_handler, &sym##_inst, \
-                      0)
+#define PBL_ADC_PAC55XX_DEFINE(sym, _name, _base, _clk, _irq, _pinctrl, _trim_offset, _trim_gain) \
+  PBL_ADC_STATE_DEFINE(sym);                                                                      \
+  static struct pbl_adc_pac55xx_state sym##_pac55xx_state;                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_adc_pac55xx, struct pbl_adc, adc){                          \
+    .adc = PBL_ADC_INIT(sym, _name, nullptr, &pbl_adc_pac55xx_ops, PBL_ADC_PAC55XX_NUM_CHANNELS), \
+    .base = (_base),                                                                              \
+    .clk = _clk,                                                                                  \
+    .irq = (_irq),                                                                                \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                 \
+    .trim_offset = _trim_offset,                                                                  \
+    .trim_gain = _trim_gain,                                                                      \
+    .state = &sym##_pac55xx_state,                                                                \
+  };                                                                                              \
+  PBL_IRQ_CONNECT_NUM(_irq, PBL_ADC_PAC55XX_IRQ_PRIO, pbl_adc_pac55xx_irq_handler, &sym##_inst,   \
+                      PBL_ADC_PAC55XX_IRQ_FLAGS)
 
 /** @} */
