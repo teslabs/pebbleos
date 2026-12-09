@@ -56,11 +56,12 @@ static inline void prv_putreg(const struct pbl_uart_pac55xx *pac, uint32_t offse
   pbl_writel(value, pac->base + offset);
 }
 
-static void prv_flush(const struct pbl_uart *uart) {
-  const struct pbl_uart_pac55xx *pac = prv_pac(uart);
+static bool prv_tx_ready(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_pac(uart), UART_LSR_OFFSET) & UART_LSR_THRE) != 0U;
+}
 
-  while ((prv_getreg(pac, UART_LSR_OFFSET) & UART_LSR_TEMT) == 0U) {
-  }
+static bool prv_tx_idle(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_pac(uart), UART_LSR_OFFSET) & UART_LSR_TEMT) != 0U;
 }
 
 static int prv_early_init(const struct pbl_uart *uart) {
@@ -159,7 +160,8 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
     return -ENOTSUP;
   }
 
-  prv_flush(uart);
+  while (!prv_tx_idle(uart)) {
+  }
   prv_putreg(pac, UART_DLR_OFFSET, (uint32_t)div);
   prv_putreg(pac, UART_LCR_OFFSET, lcr);
 
@@ -167,11 +169,9 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
 }
 
 static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
-  const struct pbl_uart_pac55xx *pac = prv_pac(uart);
-
-  while ((prv_getreg(pac, UART_LSR_OFFSET) & UART_LSR_THRE) == 0U) {
+  while (!prv_tx_ready(uart)) {
   }
-  prv_putreg(pac, UART_THR_OFFSET, c);
+  prv_putreg(prv_pac(uart), UART_THR_OFFSET, c);
 }
 
 static int prv_rx_enable(const struct pbl_uart *uart) {
@@ -205,8 +205,9 @@ const struct pbl_uart_ops pbl_uart_pac55xx_ops = {
   .init = prv_init,
   .early_init = prv_early_init,
   .configure = prv_configure,
+  .tx_ready = prv_tx_ready,
   .poll_out = prv_poll_out,
-  .flush = prv_flush,
+  .tx_idle = prv_tx_idle,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };
