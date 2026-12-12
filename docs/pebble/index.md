@@ -24,8 +24,9 @@ Its code is under `pebble/src/`. Next to it are its configuration
 (`Kconfig`, `prj*.conf`, `boards/`), its headers (`include/pebble/`), and its
 `resources/`, `sdk/`, `tools/` and `tests/`.
 
-Its main thread runs the event loop: services and drivers post events to
-it, and it forwards what concerns the app to the app's own thread. Only one
+Its main thread serves a work queue, `main_workq`: services and drivers post
+events and function calls to it, which run in the order they were posted,
+and it forwards what concerns the app to the app's own thread. Only one
 app and one worker run at a time.
 
 It builds in two variants: **normal**, the full firmware, and **recovery
