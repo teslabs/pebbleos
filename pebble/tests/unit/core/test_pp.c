@@ -11,7 +11,7 @@
 #include <fake_sys_work.h>
 #include <pbl_test.h>
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   pbl_sys_work_call(callback, data);
 }
 
