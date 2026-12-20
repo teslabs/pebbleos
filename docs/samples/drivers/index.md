@@ -15,6 +15,7 @@ ethernet.md
 flash.md
 gpu.md
 led.md
+math_accel.md
 mic.md
 ram.md
 rng.md

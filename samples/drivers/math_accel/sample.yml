@@ -1,0 +1,9 @@
+description: Sines, cosines and angles from the math accelerator, checked against the C library
+expect:
+  - 'math: sin and cos within \d+ ppm'
+  - 'math: atan2 within \d+ ppm of a turn'
+  - 'Sample done'
+roles:
+  - math_accel
+integration:
+  - gd32e507z_eval
