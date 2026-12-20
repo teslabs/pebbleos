@@ -119,3 +119,6 @@
 0032-dt-bindings-arm-stm32-Add-NUCLEO-H743ZI.patch:
   type: temporary
   status: not-submitted
+0033-dt-bindings-usb-dwc2-Add-GigaDevice-GD32E507-USBHS.patch:
+  type: permanent
+  reason: Upstream describes no GD32 part.
