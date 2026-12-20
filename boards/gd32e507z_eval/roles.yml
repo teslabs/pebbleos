@@ -10,5 +10,6 @@ system_clockevent: timer1
 flash: flash0
 rng: timer4
 rtc: rtc
+math_accel: tmu
 udc: usbhs
 socinfo: info

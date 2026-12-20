@@ -112,6 +112,13 @@ The RTC counts the 32.768 kHz crystal, in the backup domain of the SoC: it
 keeps the time through a reset, and through a power cycle with a battery in
 BT1.
 
+## Math accelerator
+
+The Trigonometric Math Unit of the SoC is the math accelerator of the board.
+Through it, the sine and the cosine of an angle take some 130 cycles of the
+180 MHz clock, against some 490 with the C library, and the angle of a vector
+some 120, against 200.
+
 ## Random numbers
 
 The SoC has no random number generator. The board gets its random numbers

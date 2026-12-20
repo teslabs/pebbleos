@@ -133,6 +133,10 @@
 	status = "okay";
 };
 
+&tmu {
+	status = "okay";
+};
+
 // The USB to serial converter, on PA9 and PA10
 &usart0 {
 	pinctrl-0 = <&usart0_default>;
