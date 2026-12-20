@@ -9,4 +9,6 @@ menuconfig MATH_ACCEL
 
 if MATH_ACCEL
 
+rsource "Kconfig.gd32_tmu"
+
 endif # MATH_ACCEL

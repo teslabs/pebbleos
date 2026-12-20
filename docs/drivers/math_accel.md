@@ -30,3 +30,14 @@ macros.
 | Role | `MATH_ACCEL` |
 | Sample | {doc}`../samples/drivers/math_accel` |
 | API | {apidoc}`API reference <drivers_math_accel>` |
+
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| GigaDevice GD32 TMU | `gd,gd32e507-tmu` | `CONFIG_MATH_ACCEL_GD32_TMU` |
+
+The Trigonometric Math Unit computes one function at a time, in 7 clock
+cycles, and has one set of registers: its driver writes, runs and reads an
+operation with interrupts locked, which lasts tens of CPU cycles. The sine
+and the cosine take a function each, and the angle of a vector two.

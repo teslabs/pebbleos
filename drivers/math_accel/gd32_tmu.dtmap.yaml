@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: gd,gd32e507-tmu
+config: MATH_ACCEL_GD32_TMU
+class: math_accel
+define: PBL_MATH_ACCEL_GD32_TMU_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0

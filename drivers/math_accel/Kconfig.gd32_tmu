@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MATH_ACCEL_GD32_TMU
+    bool "GigaDevice GD32 TMU"
+    default y
+    depends on DT_HAS_GD_GD32E507_TMU_ENABLED
+    select CLK
+    help
+      Trigonometric Math Unit of the GD32E507, which computes on
+      single-precision floating-point numbers in a few clock cycles.
