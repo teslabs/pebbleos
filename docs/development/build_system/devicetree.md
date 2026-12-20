@@ -348,6 +348,7 @@ class header, as `SPEAKER`:
 | `speaker` | `audio` | `SPEAKER` |
 | `die_temp` | `sensor` | `SENSOR_TEMP` |
 | `rng` | `rng` | `RNG` |
+| `math_accel` | `math_accel` | `MATH_ACCEL` |
 | `rtc` | `rtc` | `RTC` |
 | `watchdog` | `watchdog` | `WATCHDOG` |
 | `reset_cause` | `reset_cause` | `RESET_CAUSE` |

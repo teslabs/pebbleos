@@ -346,6 +346,17 @@ Documentation:
     - include/pbl/drivers/mbox.h
     - include/pbl/drivers/mbox/
 
+"Drivers: Math accelerators":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/math_accel.md
+    - drivers/math_accel/
+    - include/pbl/drivers/math_accel.h
+    - include/pbl/drivers/math_accel/
+    - samples/drivers/math_accel/
+
 "Drivers: Memory controllers":
   status: maintained
   maintainers:
