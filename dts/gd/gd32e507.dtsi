@@ -348,6 +348,14 @@
 			status = "disabled";
 		};
 
+		tmu: math@40080000 {
+			compatible = "gd,gd32e507-tmu";
+			reg = <0x40080000 0x400>;
+			interrupts = <87>;
+			clocks = <&rcu GD32E507_RCU_CLK_TMU>;
+			status = "disabled";
+		};
+
 		usbhs: usb@50000000 {
 			compatible = "gd,gd32e507-usbhs", "snps,dwc2";
 			reg = <0x50000000 0x40000>;
