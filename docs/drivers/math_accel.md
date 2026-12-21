@@ -34,3 +34,13 @@ macros.
 | Sample | {doc}`../samples/drivers/math_accel` |
 | API | {apidoc}`API reference <drivers_math_accel>` |
 
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| STM32 CORDIC | `st,stm32g4-cordic` | `CONFIG_MATH_ACCEL_STM32_CORDIC` |
+
+The CORDIC co-processor computes on fixed-point numbers, two arguments and
+two results an operation, and stalls the bus on a read until its result is
+ready. Its driver header also has inline functions that compute one
+fixed-point element, for callers on hot paths.

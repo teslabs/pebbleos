@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32g4-cordic
+config: MATH_ACCEL_STM32_CORDIC
+class: math_accel
+define: PBL_MATH_ACCEL_STM32_CORDIC_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
+  - reset: 0

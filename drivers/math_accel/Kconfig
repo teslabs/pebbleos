@@ -6,3 +6,9 @@ menuconfig MATH_ACCEL
     help
       Math accelerator class (pbl/drivers/math_accel.h) and its drivers:
       hardware that computes mathematical functions.
+
+if MATH_ACCEL
+
+rsource "Kconfig.stm32_cordic"
+
+endif # MATH_ACCEL

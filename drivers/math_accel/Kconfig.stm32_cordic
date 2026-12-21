@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MATH_ACCEL_STM32_CORDIC
+    bool "STM32 CORDIC"
+    default y
+    depends on DT_HAS_ST_STM32G4_CORDIC_ENABLED
+    select CLK
+    select RESET
+    help
+      CORDIC co-processor of the STM32G4, which computes trigonometric
+      functions on fixed-point numbers in a few clock cycles.

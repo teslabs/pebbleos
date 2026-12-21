@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/math/st,stm32g4-cordic.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: STMicroelectronics STM32G4 CORDIC co-processor
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description:
+  The CORDIC co-processor computes trigonometric, hyperbolic and logarithmic
+  functions, square roots and vector magnitudes on fixed-point numbers, with
+  an iterative CORDIC algorithm.
+
+properties:
+  compatible:
+    const: st,stm32g4-cordic
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  resets:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - clocks
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/st,stm32g4-rcc.h>
+    #include <dt-bindings/reset/st,stm32g4-rcc.h>
+
+    math@40020c00 {
+        compatible = "st,stm32g4-cordic";
+        reg = <0x40020c00 0x400>;
+        interrupts = <100>;
+        clocks = <&rcc STM32G4_RCC_CLK_CORDIC>;
+        resets = <&rcc STM32G4_RCC_RST_CORDIC>;
+    };
