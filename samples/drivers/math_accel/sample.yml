@@ -1,0 +1,11 @@
+description: Math accelerator results against the C library, and their cost in CPU cycles
+expect:
+  - 'math: sin_cos f32 within \d+ ppm'
+  - 'math: polar f32 within \d+ ppm'
+  - 'math: sin_cos q31 within \d+ ppm'
+  - 'math: polar q31 within \d+ ppm'
+  - 'Sample done'
+roles:
+  - math_accel
+integration:
+  - nucleo_g431rb
