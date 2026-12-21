@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig MATH_ACCEL
+    bool "Math accelerator"
+    help
+      Math accelerator class (pbl/drivers/math_accel.h) and its drivers:
+      hardware that computes mathematical functions.
