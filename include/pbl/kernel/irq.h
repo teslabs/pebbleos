@@ -113,6 +113,27 @@ typedef uint16_t pbl_irq_t;
 
 #include <pbl_arch_irq.h>
 
+/**
+ * @brief Mask every interrupt that may call the kernel, as pbl_irq_lock() does, inline.
+ *
+ * For sections of a few instructions on hot paths. It keeps no count: undo it with
+ * pbl_irq_restore(), in the reverse order of any pbl_irq_lock() or pbl_irq_save() within.
+ *
+ * @return The previous mask, for pbl_irq_restore().
+ */
+static PBL_ALWAYS_INLINE unsigned int pbl_irq_save(void) {
+  return arch_irq_lock();
+}
+
+/**
+ * @brief Restore the mask pbl_irq_save() returned.
+ *
+ * @param key Mask returned by pbl_irq_save().
+ */
+static PBL_ALWAYS_INLINE void pbl_irq_restore(unsigned int key) {
+  arch_irq_unlock(key);
+}
+
 /** @brief Least urgent priority an interrupt may have. */
 #define PBL_IRQ_PRIO_LOWEST ARCH_IRQ_PRIO_LOWEST
 
