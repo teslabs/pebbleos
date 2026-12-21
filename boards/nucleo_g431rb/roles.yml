@@ -5,3 +5,4 @@ console_uart: usart2
 status_led: led_green
 system_clocksource: lptimer1_timer
 system_clockevent: lptimer1_timer
+math_accel: cordic
